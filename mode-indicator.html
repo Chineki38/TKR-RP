@@ -1,0 +1,167 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;900&family=Rajdhani:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        background: transparent;
+        overflow: hidden;
+        height: 100vh;
+        pointer-events: none;
+      }
+
+      .menu {
+        position: fixed;
+        top: 50%;
+        right: 22px;
+        transform: translateY(-50%) translateX(12px);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        opacity: 0;
+        transition:
+          opacity 0.15s ease,
+          transform 0.15s ease;
+        pointer-events: none;
+      }
+      .menu.visible {
+        opacity: 1;
+        transform: translateY(-50%) translateX(0);
+      }
+
+      .item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: rgba(8, 8, 14, 0.85);
+        border: 1px solid rgba(201, 168, 76, 0.3);
+        border-radius: 5px;
+        padding: 7px 14px 7px 10px;
+        min-width: 150px;
+        transition:
+          background 0.1s ease,
+          border-color 0.1s ease,
+          transform 0.1s ease;
+      }
+      .item.surligne {
+        background: rgba(201, 168, 76, 0.18);
+        border-color: rgba(201, 168, 76, 0.8);
+        transform: scale(1.05) translateX(-4px);
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
+      }
+      .item.surligne.combat {
+        border-color: rgba(255, 82, 82, 0.8);
+        background: rgba(183, 28, 28, 0.2);
+      }
+
+      .icone {
+        font-size: 18px;
+        line-height: 1;
+        width: 22px;
+        text-align: center;
+        flex-shrink: 0;
+      }
+      .textes {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .label {
+        font-family: "Cinzel", serif;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: #f0d080;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .sous-label {
+        font-size: 9.5px;
+        color: rgba(255, 255, 255, 0.5);
+        margin-top: 1px;
+        white-space: nowrap;
+      }
+
+      .hint {
+        margin-top: 4px;
+        text-align: right;
+        font-family: "Cinzel", serif;
+        font-size: 8px;
+        color: rgba(255, 255, 255, 0.3);
+        letter-spacing: 1px;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="text/babel">
+      const { useState, useEffect } = React;
+
+      function App() {
+        const [visible, setVisible] = useState(false);
+        const [items, setItems] = useState([]);
+        const [highlight, setHighlight] = useState(1);
+
+        useEffect(() => {
+          Events.Call("UIReady");
+
+          Events.Subscribe("ShowMenu", (liste, indexSurligne) => {
+            setItems(liste || []);
+            setHighlight(indexSurligne || 1);
+            setVisible(true);
+          });
+
+          Events.Subscribe("HideMenu", () => {
+            setVisible(false);
+          });
+        }, []);
+
+        return (
+          <div className={"menu" + (visible ? " visible" : "")}>
+            {items.map((it, i) => {
+              const idx = i + 1; // Lua est 1-indexé
+              const isActif = idx === highlight;
+              const isCombat = it.icon === "⚔️" || it.icon === "🎯";
+              return (
+                <div
+                  key={i}
+                  className={
+                    "item" +
+                    (isActif ? " surligne" : "") +
+                    (isActif && isCombat ? " combat" : "")
+                  }
+                >
+                  <div className="icone">{it.icon}</div>
+                  <div className="textes">
+                    <div className="label">{it.label}</div>
+                    {it.sub && <div className="sous-label">{it.sub}</div>}
+                  </div>
+                </div>
+              );
+            })}
+            {items.length > 0 && (
+              <div className="hint">Clic gauche pour confirmer</div>
+            )}
+          </div>
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+    </script>
+  </body>
+</html>

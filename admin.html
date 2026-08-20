@@ -1,0 +1,782 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;900&family=Rajdhani:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --gold: #c9a84c;
+        --gold-light: #f0d080;
+        --gold-dim: rgba(201, 168, 76, 0.25);
+        --green: #2ecc71;
+        --green-dim: rgba(46, 204, 113, 0.15);
+        --red: #e74c3c;
+        --blue: #2196f3;
+        --bg-panel: rgba(8, 8, 14, 0.97);
+        --border: rgba(201, 168, 76, 0.2);
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        background: transparent;
+        font-family: "Rajdhani", sans-serif;
+        color: white;
+        height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.75);
+        backdrop-filter: blur(4px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        animation: fade-in 0.2s ease;
+      }
+      @keyframes fade-in {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      .panel {
+        background: var(--bg-panel);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        width: 600px;
+        max-height: 680px;
+        display: flex;
+        flex-direction: column;
+        animation: slide-up 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.9);
+      }
+      @keyframes slide-up {
+        from {
+          opacity: 0;
+          transform: translateY(16px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .panel-accent {
+        height: 2px;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          var(--gold),
+          transparent
+        );
+        border-radius: 6px 6px 0 0;
+      }
+      .tabs {
+        display: flex;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .tab {
+        flex: 1;
+        padding: 10px;
+        text-align: center;
+        font-family: "Cinzel", serif;
+        font-size: 10px;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        cursor: pointer;
+        color: rgba(255, 255, 255, 0.4);
+        transition: all 0.2s;
+        border-bottom: 2px solid transparent;
+      }
+      .tab.active {
+        color: var(--gold);
+        border-bottom-color: var(--gold);
+        background: rgba(201, 168, 76, 0.05);
+      }
+      .header {
+        padding: 14px 20px 10px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .header-title {
+        font-family: "Cinzel", serif;
+        font-size: 14px;
+        font-weight: 700;
+        letter-spacing: 3px;
+        color: var(--gold);
+      }
+      .btn-close {
+        background: none;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: rgba(255, 255, 255, 0.4);
+        border-radius: 3px;
+        width: 28px;
+        height: 28px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: all 0.2s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .btn-close:hover {
+        border-color: var(--red);
+        color: var(--red);
+      }
+      .content {
+        flex: 1;
+        overflow-y: auto;
+        padding: 12px 16px;
+      }
+      .content::-webkit-scrollbar {
+        width: 4px;
+      }
+      .content::-webkit-scrollbar-thumb {
+        background: var(--gold-dim);
+        border-radius: 2px;
+      }
+      /* Player rows */
+      .player-row {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 4px;
+        padding: 10px 14px;
+        cursor: pointer;
+        transition: all 0.2s;
+        margin-bottom: 6px;
+      }
+      .player-row:hover {
+        background: rgba(255, 255, 255, 0.06);
+        border-color: rgba(201, 168, 76, 0.3);
+      }
+      .player-row.selected {
+        background: rgba(201, 168, 76, 0.08);
+        border-color: var(--gold);
+      }
+      .player-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 4px;
+      }
+      .player-name {
+        font-family: "Cinzel", serif;
+        font-size: 13px;
+        font-weight: 600;
+        color: white;
+      }
+      .player-badges {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      .badge {
+        font-size: 9px;
+        padding: 2px 7px;
+        border-radius: 3px;
+        font-family: "Cinzel", serif;
+        letter-spacing: 1px;
+      }
+      .badge-grade {
+        background: rgba(201, 168, 76, 0.15);
+        border: 1px solid rgba(201, 168, 76, 0.3);
+        color: var(--gold);
+      }
+      .badge-magie {
+        background: rgba(33, 150, 243, 0.15);
+        border: 1px solid rgba(33, 150, 243, 0.3);
+        color: var(--blue);
+      }
+      .badge-job {
+        background: rgba(46, 204, 113, 0.1);
+        border: 1px solid rgba(46, 204, 113, 0.25);
+        color: var(--green);
+      }
+      .xp-bar-bg {
+        height: 3px;
+        background: rgba(255, 255, 255, 0.07);
+        border-radius: 2px;
+        overflow: hidden;
+        margin-top: 6px;
+      }
+      .xp-bar-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #d35400, #f39c12);
+        transition: width 0.4s ease;
+      }
+      /* Action panel */
+      .action-panel {
+        padding: 14px 16px;
+        border-top: 1px solid rgba(255, 255, 255, 0.06);
+        background: rgba(0, 0, 0, 0.3);
+      }
+      .action-title {
+        font-family: "Cinzel", serif;
+        font-size: 10px;
+        letter-spacing: 3px;
+        color: rgba(255, 255, 255, 0.3);
+        text-transform: uppercase;
+        margin-bottom: 10px;
+      }
+      .form-row {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 8px;
+        flex-wrap: wrap;
+      }
+      .form-select,
+      .form-input {
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 3px;
+        padding: 7px 10px;
+        color: white;
+        font-size: 12px;
+        font-family: "Rajdhani", sans-serif;
+        font-weight: 600;
+        outline: none;
+        transition: border-color 0.2s;
+      }
+      .form-select:focus,
+      .form-input:focus {
+        border-color: var(--gold-dim);
+      }
+      .form-select {
+        cursor: pointer;
+      }
+      .form-select option {
+        background: #0d0d1a;
+      }
+      .btn-action {
+        background: linear-gradient(135deg, var(--gold-light), var(--gold));
+        border: none;
+        border-radius: 3px;
+        padding: 8px 16px;
+        color: #050508;
+        font-family: "Cinzel", serif;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 2px;
+        cursor: pointer;
+        transition: all 0.2s;
+        white-space: nowrap;
+      }
+      .btn-action:hover:not(:disabled) {
+        opacity: 0.85;
+        transform: translateY(-1px);
+      }
+      .btn-action:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+        transform: none;
+      }
+      .feedback {
+        margin-top: 8px;
+        font-size: 12px;
+        text-align: center;
+        color: var(--green);
+        min-height: 18px;
+        letter-spacing: 1px;
+      }
+      .feedback.error {
+        color: var(--red);
+      }
+      /* XP panel */
+      .xp-presets {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-bottom: 8px;
+      }
+      .btn-preset {
+        background: rgba(255, 255, 255, 0.05);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: rgba(255, 255, 255, 0.6);
+        border-radius: 3px;
+        padding: 4px 10px;
+        font-size: 11px;
+        cursor: pointer;
+        font-family: "Rajdhani", sans-serif;
+        font-weight: 600;
+        transition: all 0.2s;
+      }
+      .btn-preset:hover {
+        border-color: var(--gold-dim);
+        color: var(--gold);
+      }
+      /* Zone dangereuse : réinitialisation totale du personnage */
+      .danger-zone {
+        margin-top: 10px;
+        padding-top: 10px;
+        border-top: 1px solid rgba(231, 76, 60, 0.2);
+      }
+      .btn-danger {
+        background: rgba(231, 76, 60, 0.12);
+        border: 1px solid rgba(231, 76, 60, 0.4);
+        border-radius: 3px;
+        padding: 8px 16px;
+        color: var(--red);
+        font-family: "Cinzel", serif;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        cursor: pointer;
+        transition: all 0.2s;
+        width: 100%;
+      }
+      .btn-danger:hover:not(:disabled) {
+        background: rgba(231, 76, 60, 0.22);
+      }
+      .btn-danger:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
+      }
+      .btn-danger.confirming {
+        background: var(--red);
+        color: #fff;
+        animation: pulse-danger 1s ease-in-out infinite;
+      }
+      @keyframes pulse-danger {
+        0%,
+        100% {
+          box-shadow: 0 0 6px rgba(231, 76, 60, 0.5);
+        }
+        50% {
+          box-shadow: 0 0 18px rgba(231, 76, 60, 0.8);
+        }
+      }
+      .empty {
+        text-align: center;
+        padding: 30px;
+        color: rgba(255, 255, 255, 0.2);
+        font-style: italic;
+      }
+      .footer {
+        padding: 8px 16px;
+        border-top: 1px solid rgba(255, 255, 255, 0.04);
+        font-size: 10px;
+        color: rgba(255, 255, 255, 0.15);
+        text-align: center;
+        letter-spacing: 2px;
+        font-family: "Cinzel", serif;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="text/babel">
+      const { useState, useEffect } = React;
+
+      // Les 4 gangs partagent désormais UNE seule hiérarchie de 10 grades
+      // (voir Server/systems/jobs.lua → GRADES_GANG), du plus bas au plus
+      // haut grade. Seul le champ "royaume" distingue les gangs entre eux.
+      const GRADES_GANG = [
+        "Subalterne Du Gang",
+        "Recrue",
+        "Membre De Division",
+        "Membre Confirmé",
+        "Membre Ancien",
+        "Vice Capitaine",
+        "Capitaine",
+        "Cadre Commandant",
+        "Second",
+        "Boss",
+      ];
+      const ROYAUMES = {
+        toman: {
+          nom: "Tokyo Manji Gang",
+          jobs: GRADES_GANG,
+        },
+        blackdragon: {
+          nom: "Black Dragon",
+          jobs: GRADES_GANG,
+        },
+        valhalla: {
+          nom: "Valhalla",
+          jobs: GRADES_GANG,
+        },
+        moebius: {
+          nom: "Moebius",
+          jobs: GRADES_GANG,
+        },
+        police: {
+          nom: "Police",
+          jobs: [
+            "Agent",
+            "Brigadier",
+            "Lieutenant",
+            "Capitaine de Police",
+            "Commissaire",
+          ],
+        },
+        enseignement: {
+          nom: "Enseignement",
+          jobs: ["Professeur de Collège", "Professeur de Lycée"],
+        },
+      };
+      // 0-10 paliers (voir Server/systems/competences.lua → MAX_TIER_ATTAQUE).
+      const GRADES = [
+        { val: 0, nom: "Sans Style ✗" },
+        ...Array.from({ length: 10 }, (_, i) => ({
+          val: i + 1,
+          nom: "Palier " + (i + 1) + " " + "☆".repeat(i + 1),
+        })),
+      ];
+      // Styles Attaque reconstruits (voir Server/systems/jobs.lua →
+      // SORTS_PAR_MAGIE) : Poing, Pied, TCG (Tête/Coude/Genou), 10 paliers chacun.
+      const MAGIES = ["Aucune", "Poing", "Pied", "TCG"];
+      const XP_PRESETS = [50, 100, 200, 500, 1000];
+
+      function App() {
+        const [tab, setTab] = useState("job");
+        const [joueurs, setJoueurs] = useState([]);
+        const [selected, setSelected] = useState(null);
+        // Job form
+        const [grade, setGrade] = useState(0);
+        const [magie, setMagie] = useState("Aucune");
+        const [royaume, setRoyaume] = useState("toman");
+        const [job, setJob] = useState("Subalterne Du Gang");
+        // XP form
+        const [montant, setMontant] = useState("100");
+        const [feedback, setFeedback] = useState({ msg: "", err: false });
+        // Réinitialisation totale du personnage : double-clic de confirmation
+        // (pas de window.confirm() natif dans ce contexte WebUI) — le premier
+        // clic arme le bouton pendant 4s, le second déclenche réellement l'action.
+        const [resetConfirm, setResetConfirm] = useState(false);
+
+        useEffect(() => {
+          setResetConfirm(false);
+        }, [selected]);
+
+        useEffect(() => {
+          if (!resetConfirm) return;
+          const id = setTimeout(() => setResetConfirm(false), 4000);
+          return () => clearTimeout(id);
+        }, [resetConfirm]);
+
+        useEffect(() => {
+          Events.Call("UIReady");
+          Events.Subscribe("AdminPlayersList", (liste) => {
+            setJoueurs(liste || []);
+            setSelected(null);
+          });
+          Events.Subscribe("AdminJobData", (liste) => {
+            setJoueurs(liste || []);
+          });
+          Events.Subscribe("AdminXPSuccess", (nom, m) => {
+            setFeedback({ msg: "✅ +" + m + " XP → " + nom, err: false });
+            setTimeout(() => setFeedback({ msg: "", err: false }), 3000);
+          });
+          Events.Subscribe("AdminJobSuccess", (nom, grade_nom) => {
+            setFeedback({ msg: "✅ " + nom + " → " + grade_nom, err: false });
+            setTimeout(() => setFeedback({ msg: "", err: false }), 3000);
+            Events.Call("RequestJobData");
+          });
+          Events.Subscribe("AdminJobError", (msg) => {
+            setFeedback({ msg: "❌ " + msg, err: true });
+            setTimeout(() => setFeedback({ msg: "", err: false }), 3000);
+          });
+        }, []);
+
+        const handleTabChange = (t) => {
+          setTab(t);
+          if (t === "job") Events.Call("RequestJobData");
+          if (t === "xp") Events.Call("RequestPlayers");
+        };
+
+        const handleGiveXP = () => {
+          if (!selected) return;
+          const m = parseInt(montant);
+          if (!m || m <= 0) {
+            setFeedback({ msg: "⚠ Montant invalide", err: true });
+            return;
+          }
+          Events.Call("GiveXP", selected.nom, m);
+        };
+
+        const handleSetJob = () => {
+          if (!selected) return;
+          Events.Call(
+            "SetJob",
+            selected.nom,
+            grade,
+            magie,
+            royaume,
+            ROYAUMES[royaume].jobs[0],
+          );
+        };
+
+        const handleResetPerso = () => {
+          if (!selected) return;
+          if (!resetConfirm) {
+            setResetConfirm(true);
+            return;
+          }
+          setResetConfirm(false);
+          Events.Call("AdminReinitialiserPerso", selected.nom);
+        };
+
+        const jobsDisponibles = ROYAUMES[royaume]?.jobs || [];
+        const xpPct = (j) =>
+          j.xp_max > 0 ? Math.min(100, (j.xp / j.xp_max) * 100) + "%" : "0%";
+
+        return (
+          <div
+            className="overlay"
+            onClick={(e) => {
+              if (e.target === e.currentTarget) Events.Call("FermerAdmin");
+            }}
+          >
+            <div className="panel">
+              <div className="panel-accent" />
+              <div className="header">
+                <div className="header-title">
+                  ⚙ Panel Admin — Tokyo Revengers RP
+                </div>
+                <button
+                  className="btn-close"
+                  onClick={() => Events.Call("FermerAdmin")}
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="tabs">
+                <div
+                  className={"tab" + (tab === "job" ? " active" : "")}
+                  onClick={() => handleTabChange("job")}
+                >
+                  ⚔ Gangs & Grades
+                </div>
+                <div
+                  className={"tab" + (tab === "xp" ? " active" : "")}
+                  onClick={() => handleTabChange("xp")}
+                >
+                  ⭐ XP
+                </div>
+              </div>
+
+              <div className="content">
+                {joueurs.length === 0 ? (
+                  <div className="empty">Aucun joueur connecté</div>
+                ) : (
+                  joueurs.map((j, i) => (
+                    <div
+                      key={i}
+                      className={
+                        "player-row" +
+                        (selected?.nom === j.nom ? " selected" : "")
+                      }
+                      onClick={() => setSelected(j)}
+                    >
+                      <div className="player-top">
+                        <span className="player-name">🏍️ {j.nom}</span>
+                        <div className="player-badges">
+                          {j.grade_nom && (
+                            <span className="badge badge-grade">
+                              {j.grade_nom}
+                            </span>
+                          )}
+                          {j.magie && j.magie !== "Aucune" && (
+                            <span className="badge badge-magie">{j.magie}</span>
+                          )}
+                          {j.job && j.job !== "Aucun" && (
+                            <span className="badge badge-job">{j.job}</span>
+                          )}
+                          <span className="badge badge-grade">
+                            Niv.{j.niveau}
+                          </span>
+                        </div>
+                      </div>
+                      {tab === "xp" && (
+                        <>
+                          <div className="xp-bar-bg">
+                            <div
+                              className="xp-bar-fill"
+                              style={{ width: xpPct(j) }}
+                            />
+                          </div>
+                          <div
+                            style={{
+                              fontSize: 10,
+                              color: "rgba(255,255,255,0.3)",
+                              marginTop: 3,
+                            }}
+                          >
+                            {j.xp}/{j.xp_max} XP
+                          </div>
+                        </>
+                      )}
+                      {tab === "job" && j.royaume && j.royaume !== "Aucun" && (
+                        <div
+                          style={{
+                            fontSize: 10,
+                            color: "rgba(255,255,255,0.3)",
+                            marginTop: 3,
+                          }}
+                        >
+                          {j.royaume}
+                        </div>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Panel actions */}
+              {tab === "job" && (
+                <div className="action-panel">
+                  <div className="action-title">
+                    {selected
+                      ? "Assigner à : " + selected.nom
+                      : "Sélectionne un joueur"}
+                  </div>
+                  <div className="form-row">
+                    <select
+                      className="form-select"
+                      value={grade}
+                      onChange={(e) => setGrade(parseInt(e.target.value))}
+                    >
+                      {GRADES.map((g) => (
+                        <option key={g.val} value={g.val}>
+                          {g.nom}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      className="form-select"
+                      value={magie}
+                      onChange={(e) => setMagie(e.target.value)}
+                    >
+                      {MAGIES.map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="form-row">
+                    <select
+                      className="form-select"
+                      value={royaume}
+                      onChange={(e) => {
+                        setRoyaume(e.target.value);
+                        setJob(ROYAUMES[e.target.value].jobs[0]);
+                      }}
+                    >
+                      {Object.entries(ROYAUMES).map(([k, v]) => (
+                        <option key={k} value={k}>
+                          {v.nom}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      className="form-select"
+                      value={job}
+                      onChange={(e) => setJob(e.target.value)}
+                    >
+                      {jobsDisponibles.map((j) => (
+                        <option key={j} value={j}>
+                          {j}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="form-row">
+                    <button
+                      className="btn-action"
+                      onClick={handleSetJob}
+                      disabled={!selected}
+                      style={{ width: "100%" }}
+                    >
+                      ASSIGNER LE GRADE
+                    </button>
+                  </div>
+                  <div className={"feedback" + (feedback.err ? " error" : "")}>
+                    {feedback.msg}
+                  </div>
+
+                  <div className="danger-zone">
+                    <button
+                      className={
+                        "btn-danger" + (resetConfirm ? " confirming" : "")
+                      }
+                      onClick={handleResetPerso}
+                      disabled={!selected}
+                    >
+                      {resetConfirm
+                        ? "⚠ CONFIRMER LA RÉINITIALISATION TOTALE ?"
+                        : "🗑️ RÉINITIALISER CE PERSONNAGE (TOUT)"}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {tab === "xp" && (
+                <div className="action-panel">
+                  <div className="action-title">
+                    {selected
+                      ? "Donner XP à : " + selected.nom
+                      : "Sélectionne un joueur"}
+                  </div>
+                  <div className="xp-presets">
+                    {XP_PRESETS.map((p) => (
+                      <button
+                        key={p}
+                        className="btn-preset"
+                        onClick={() => setMontant(String(p))}
+                      >
+                        +{p}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="form-row">
+                    <input
+                      className="form-input"
+                      type="number"
+                      min="1"
+                      value={montant}
+                      onChange={(e) => setMontant(e.target.value)}
+                      placeholder="Montant XP"
+                      style={{ flex: 1 }}
+                    />
+                    <button
+                      className="btn-action"
+                      onClick={handleGiveXP}
+                      disabled={!selected}
+                    >
+                      DONNER
+                    </button>
+                  </div>
+                  <div className={"feedback" + (feedback.err ? " error" : "")}>
+                    {feedback.msg}
+                  </div>
+                </div>
+              )}
+
+              <div className="footer">
+                F8 pour fermer · Tokyo Revengers RP Admin
+              </div>
+            </div>
+          </div>
+        );
+      }
+      ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+    </script>
+  </body>
+</html>

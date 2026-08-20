@@ -1,0 +1,2223 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      /* ─── Thème Tokyo Revengers : noir + jaune (PLUS de rouge, voir
+         combat-system-guide.md — demande explicite de remplacer le rouge
+         par un thème noir/jaune, inspiré de la structure d'écran "Zenkai"
+         fournie en référence : barre du haut avec logo centré + onglets,
+         cartes de sélection, panneau de stats en colonnes). ─── */
+      :root {
+        --yellow: #f0b429;
+        --yellow-light: #ffd166;
+        --yellow-dim: rgba(240, 180, 41, 0.16);
+        --yellow-glow: rgba(240, 180, 41, 0.45);
+        --black: #060607;
+        --bg-panel: rgba(8, 9, 11, 0.98);
+        --border: rgba(240, 180, 41, 0.25);
+        --grey: rgba(255, 255, 255, 0.35);
+        --green: #2ecc71;
+        --cyan: #3ec6e0;
+        --violet: #a463f2;
+        /* Couleurs des 4 branches de l'arbre Caractéristiques (façon image
+           de référence) — accents propres à chaque statistique, distincts
+           du thème général noir/jaune (qui reste partout ailleurs). */
+        --stat-force: #e5484d;
+        --stat-robustesse: #4d8fe5;
+        --stat-agilite: #a463f2;
+        --stat-endurance: #2ecc71;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        background: transparent;
+        font-family: "Oswald", sans-serif;
+        color: #eee;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      #particles {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      .page {
+        position: fixed;
+        inset: 0;
+        background: var(--bg-panel);
+        display: flex;
+        flex-direction: column;
+        z-index: 1;
+        animation: fade-in 0.2s ease;
+      }
+      @keyframes fade-in {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      .page::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: repeating-linear-gradient(
+          115deg,
+          rgba(255, 255, 255, 0.012) 0px,
+          rgba(255, 255, 255, 0.012) 1px,
+          transparent 1px,
+          transparent 3px
+        );
+        mix-blend-mode: overlay;
+      }
+      .panel-accent {
+        height: 3px;
+        flex-shrink: 0;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          var(--yellow),
+          var(--yellow-light),
+          var(--yellow),
+          transparent
+        );
+        background-size: 200% 100%;
+        animation: accent-sweep 3s linear infinite;
+      }
+      @keyframes accent-sweep {
+        from {
+          background-position: 0% 0;
+        }
+        to {
+          background-position: -200% 0;
+        }
+      }
+
+      /* ── Barre du haut : logo centré + onglets de part et d'autre (façon
+         Zenkai) — remplace l'ancien header simple. ── */
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 28px;
+        padding: 20px 40px 4px;
+        flex-shrink: 0;
+        position: relative;
+      }
+      .tab-group {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .navtab {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 15px;
+        letter-spacing: 1.5px;
+        color: rgba(255, 255, 255, 0.4);
+        background: none;
+        border: none;
+        padding: 8px 14px;
+        cursor: pointer;
+        transition: color 0.15s;
+        text-transform: uppercase;
+      }
+      .navtab:hover {
+        color: rgba(255, 255, 255, 0.75);
+      }
+      .navtab.active {
+        color: var(--yellow-light);
+        text-shadow: 0 0 10px var(--yellow-glow);
+      }
+      .navtab.disabled {
+        color: rgba(255, 255, 255, 0.15);
+        cursor: default;
+      }
+      .navtab.disabled:hover {
+        color: rgba(255, 255, 255, 0.15);
+      }
+
+      .logo-wordmark {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 22px;
+        letter-spacing: 3px;
+        color: #fff;
+        text-align: center;
+        line-height: 1;
+        padding: 0 10px;
+        position: relative;
+      }
+      .logo-wordmark span {
+        display: block;
+        font-size: 11px;
+        letter-spacing: 5px;
+        color: var(--yellow);
+        margin-top: 2px;
+      }
+
+      .corner-info {
+        position: absolute;
+        top: 18px;
+        right: 30px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        z-index: 2;
+      }
+      .niveau-badge {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 14px;
+        letter-spacing: 1px;
+        color: rgba(255, 255, 255, 0.5);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 3px;
+        padding: 6px 12px;
+      }
+      .points-badge {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 16px;
+        letter-spacing: 1px;
+        color: var(--yellow);
+        border: 1px solid var(--border);
+        background: var(--yellow-dim);
+        border-radius: 3px;
+        padding: 6px 14px;
+      }
+      .points-badge.zero {
+        color: rgba(255, 255, 255, 0.3);
+        background: rgba(255, 255, 255, 0.03);
+        border-color: rgba(255, 255, 255, 0.1);
+      }
+      .btn-close {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        color: rgba(255, 255, 255, 0.5);
+        border-radius: 3px;
+        width: 34px;
+        height: 34px;
+        cursor: pointer;
+        font-size: 16px;
+        transition: all 0.15s;
+      }
+      .btn-close:hover {
+        border-color: var(--yellow);
+        color: var(--yellow-light);
+        background: var(--yellow-dim);
+      }
+
+      .body {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        padding: 18px 40px 30px;
+        overflow-y: auto;
+      }
+
+      .back-row {
+        margin-bottom: 16px;
+      }
+      .btn-back {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 13px;
+        letter-spacing: 1.5px;
+        color: rgba(255, 255, 255, 0.5);
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 3px;
+        padding: 8px 16px;
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .btn-back:hover {
+        border-color: var(--yellow);
+        color: var(--yellow-light);
+      }
+
+      /* ── Bouton de réinitialisation (respec) — couleur "danger" dédiée,
+         distincte du thème noir/jaune général, façon barre HP. ── */
+      .btn-reset {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 12px;
+        letter-spacing: 1px;
+        color: rgba(255, 130, 130, 0.75);
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(220, 60, 60, 0.3);
+        border-radius: 3px;
+        padding: 8px 14px;
+        cursor: pointer;
+        margin-left: 10px;
+        transition: all 0.15s;
+      }
+      .btn-reset:hover {
+        border-color: rgba(220, 60, 60, 0.6);
+        color: rgba(255, 160, 160, 0.95);
+      }
+      .btn-reset.confirming {
+        background: rgba(220, 60, 60, 0.18);
+        border-color: rgba(220, 60, 60, 0.7);
+        color: #fff;
+        animation: pulse-danger 1s ease-in-out infinite;
+      }
+      @keyframes pulse-danger {
+        0%,
+        100% {
+          box-shadow: 0 0 6px rgba(220, 60, 60, 0.4);
+        }
+        50% {
+          box-shadow: 0 0 16px rgba(220, 60, 60, 0.7);
+        }
+      }
+
+      /* ── Niveau 1 : cartes Attaque / Défense / Combo (façon Natures) ── */
+      .cat-cards {
+        flex: 1;
+        display: flex;
+        align-items: stretch;
+        justify-content: center;
+        gap: 18px;
+        padding: 10px 0 20px;
+      }
+      .cat-card {
+        width: 220px;
+        border-radius: 6px;
+        position: relative;
+        overflow: hidden;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        padding: 22px 16px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        transition:
+          transform 0.2s ease,
+          box-shadow 0.2s ease;
+      }
+      .cat-card:hover {
+        transform: translateY(-6px);
+      }
+      .cat-card.attaque {
+        background: linear-gradient(
+          160deg,
+          rgba(240, 180, 41, 0.25),
+          rgba(20, 14, 2, 0.9)
+        );
+      }
+      .cat-card.defense {
+        background: linear-gradient(
+          160deg,
+          rgba(62, 198, 224, 0.22),
+          rgba(4, 16, 20, 0.9)
+        );
+      }
+      .cat-card.combo {
+        background: linear-gradient(
+          160deg,
+          rgba(164, 99, 242, 0.22),
+          rgba(16, 4, 22, 0.9)
+        );
+      }
+      .cat-card:hover.attaque {
+        box-shadow: 0 10px 40px rgba(240, 180, 41, 0.3);
+        border-color: var(--yellow);
+      }
+      .cat-card:hover.defense {
+        box-shadow: 0 10px 40px rgba(62, 198, 224, 0.3);
+        border-color: var(--cyan);
+      }
+      .cat-card:hover.combo {
+        box-shadow: 0 10px 40px rgba(164, 99, 242, 0.3);
+        border-color: var(--violet);
+      }
+      .cat-card.armes {
+        background: linear-gradient(
+          160deg,
+          rgba(255, 255, 255, 0.08),
+          rgba(14, 14, 16, 0.9)
+        );
+      }
+      .cat-card:hover.armes {
+        box-shadow: 0 10px 40px rgba(255, 255, 255, 0.12);
+        border-color: rgba(255, 255, 255, 0.35);
+      }
+      .cat-card .cat-icon-big {
+        font-size: 64px;
+        text-align: center;
+        margin-bottom: 18px;
+        filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.6));
+      }
+      .cat-card .cat-nom {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 22px;
+        letter-spacing: 2px;
+        text-align: center;
+        color: #fff;
+      }
+      .cat-card .cat-prog {
+        text-align: center;
+        font-size: 11px;
+        color: rgba(255, 255, 255, 0.5);
+        margin-top: 4px;
+      }
+      .cat-card .cat-badge {
+        position: absolute;
+        bottom: -14px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        background: #0c0c0e;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+      }
+
+      /* ── Niveau 2 : cartes de branches (styles / sous-branches) ── */
+      .branch-cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+        gap: 14px;
+      }
+      .branch-card {
+        border-radius: 6px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        background: rgba(255, 255, 255, 0.02);
+        padding: 18px 12px;
+        text-align: center;
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .branch-card:hover {
+        border-color: var(--yellow);
+        background: var(--yellow-dim);
+        transform: translateY(-3px);
+      }
+      .branch-card .b-icon {
+        font-size: 32px;
+        margin-bottom: 10px;
+      }
+      .branch-card .b-nom {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 15px;
+        letter-spacing: 1px;
+        color: #fff;
+        margin-bottom: 4px;
+      }
+      .branch-card .b-prog {
+        font-size: 11px;
+        color: rgba(255, 255, 255, 0.4);
+      }
+      .branch-card .b-bar {
+        height: 4px;
+        background: rgba(255, 255, 255, 0.08);
+        border-radius: 2px;
+        margin-top: 8px;
+        overflow: hidden;
+      }
+      .branch-card .b-bar-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--yellow), var(--yellow-light));
+      }
+
+      /* ── Niveau 3 : arbre à nœuds + détail ── */
+      .tree-detail-row {
+        display: flex;
+        gap: 30px;
+        flex: 1;
+        min-height: 0;
+      }
+      .trees-col {
+        flex: 1;
+        overflow-y: auto;
+        padding-right: 10px;
+      }
+      .branch-block {
+        margin-bottom: 30px;
+      }
+      .branch-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+      .branch-title .icon {
+        font-size: 22px;
+      }
+      .branch-title .nom {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 18px;
+        letter-spacing: 1.5px;
+        color: #fff;
+      }
+      .branch-title .prog {
+        font-size: 11px;
+        color: rgba(255, 255, 255, 0.35);
+        margin-left: auto;
+      }
+
+      .node-row {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      .node-link {
+        width: 26px;
+        height: 2px;
+        background: rgba(255, 255, 255, 0.1);
+        flex-shrink: 0;
+      }
+      .node-link.done {
+        background: var(--yellow);
+        box-shadow: 0 0 6px var(--yellow-glow);
+      }
+      .node {
+        width: 58px;
+        height: 58px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.03);
+        border: 2px solid rgba(255, 255, 255, 0.12);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        cursor: pointer;
+        position: relative;
+        flex-shrink: 0;
+        transition: all 0.15s;
+      }
+      .node:hover {
+        transform: translateY(-2px);
+      }
+      .node.locked {
+        filter: grayscale(1) brightness(0.55);
+      }
+      .node.unlocked {
+        border-color: var(--yellow);
+        background: var(--yellow-dim);
+        box-shadow: 0 0 14px var(--yellow-glow);
+      }
+      .node.next-available {
+        border-color: var(--yellow-light);
+        box-shadow: 0 0 14px var(--yellow-glow);
+        animation: pulse-yellow 1.6s ease-in-out infinite;
+      }
+      @keyframes pulse-yellow {
+        0%,
+        100% {
+          box-shadow: 0 0 10px var(--yellow-glow);
+        }
+        50% {
+          box-shadow: 0 0 22px var(--yellow-glow);
+        }
+      }
+      .node.selected {
+        outline: 2px solid #fff;
+        outline-offset: 2px;
+      }
+      .node .tier-num {
+        position: absolute;
+        bottom: -6px;
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 9px;
+        color: rgba(255, 255, 255, 0.4);
+        background: #0c0c0e;
+        padding: 0 4px;
+        border-radius: 3px;
+      }
+      .node .lock-badge {
+        position: absolute;
+        top: -4px;
+        right: -4px;
+        font-size: 11px;
+      }
+
+      .detail-col {
+        width: 340px;
+        flex-shrink: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .detail-empty {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: rgba(255, 255, 255, 0.2);
+        font-size: 12px;
+        text-align: center;
+        padding: 20px;
+      }
+      .detail-icon {
+        width: 88px;
+        height: 88px;
+        border-radius: 10px;
+        background: radial-gradient(
+          circle at 30% 30%,
+          var(--yellow-dim),
+          rgba(0, 0, 0, 0.4)
+        );
+        border: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 44px;
+        margin: 0 auto 16px;
+        box-shadow: 0 0 24px var(--yellow-glow);
+      }
+      .detail-name {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 24px;
+        letter-spacing: 1px;
+        text-align: center;
+        color: #fff;
+      }
+      .detail-sub {
+        text-align: center;
+        font-size: 11px;
+        letter-spacing: 1px;
+        color: rgba(255, 255, 255, 0.35);
+        margin-bottom: 14px;
+        text-transform: uppercase;
+      }
+      .detail-desc {
+        font-size: 13px;
+        line-height: 1.7;
+        color: rgba(255, 255, 255, 0.55);
+        text-align: center;
+        padding: 0 6px;
+        margin-bottom: 18px;
+      }
+      .info-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-bottom: 16px;
+      }
+      .info-chip {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 4px;
+        padding: 9px;
+        text-align: center;
+      }
+      .info-chip .v {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 14px;
+        color: var(--yellow-light);
+      }
+      .info-chip .l {
+        font-size: 9px;
+        letter-spacing: 1px;
+        color: rgba(255, 255, 255, 0.3);
+        text-transform: uppercase;
+        margin-top: 2px;
+      }
+      .progress-line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 6px;
+        font-size: 11px;
+        color: rgba(255, 255, 255, 0.4);
+      }
+      .progress-bg {
+        height: 6px;
+        background: rgba(255, 255, 255, 0.06);
+        border-radius: 3px;
+        overflow: hidden;
+        margin-bottom: 18px;
+      }
+      .progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--yellow), var(--yellow-light));
+        border-radius: 3px;
+        transition: width 0.3s ease;
+      }
+      .level-row {
+        display: flex;
+        gap: 6px;
+        justify-content: center;
+        margin-bottom: 18px;
+      }
+      .level-btn {
+        width: 30px;
+        height: 30px;
+        border-radius: 4px;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        background: rgba(255, 255, 255, 0.03);
+        color: rgba(255, 255, 255, 0.4);
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 12px;
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .level-btn.done {
+        border-color: var(--yellow);
+        background: var(--yellow-dim);
+        color: var(--yellow-light);
+      }
+      .level-btn.active {
+        outline: 2px solid #fff;
+        outline-offset: 1px;
+      }
+      .level-btn:hover {
+        border-color: var(--yellow-light);
+      }
+      .btn-debloquer {
+        margin-top: auto;
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 16px;
+        letter-spacing: 2px;
+        padding: 12px;
+        border-radius: 4px;
+        border: none;
+        cursor: pointer;
+        transition: all 0.15s;
+        text-align: center;
+      }
+      .btn-debloquer.ready {
+        background: linear-gradient(90deg, var(--yellow), var(--yellow-light));
+        color: #0c0c0e;
+        box-shadow: 0 4px 18px var(--yellow-glow);
+      }
+      .btn-debloquer.ready:hover {
+        filter: brightness(1.1);
+        transform: translateY(-1px);
+      }
+      .btn-debloquer.done {
+        background: rgba(46, 204, 113, 0.12);
+        border: 1px solid rgba(46, 204, 113, 0.35);
+        color: var(--green);
+        cursor: default;
+      }
+      .btn-debloquer.locked-out {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: rgba(255, 255, 255, 0.3);
+        cursor: not-allowed;
+      }
+      .btn-debloquer.no-points {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(220, 60, 60, 0.3);
+        color: rgba(255, 120, 120, 0.7);
+        cursor: not-allowed;
+      }
+
+      /* ── Attaque (écran combiné) : 3 colonnes de styles côte à côte, façon
+         référence (colonnes colorées, lignes croisées décoratives, paliers
+         empilés) — remplace l'ancien flux cartes-de-catégorie →
+         cartes-de-style → arbre-d'un-seul-style pour "attaque". ── */
+      .atk-tree-row {
+        display: flex;
+        gap: 30px;
+        flex: 1;
+        min-height: 0;
+        padding: 6px 0 20px;
+      }
+      .atk-tree-main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+      }
+      .atk-divider {
+        height: 2px;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          var(--violet),
+          transparent
+        );
+        margin-bottom: 22px;
+        flex-shrink: 0;
+      }
+      .atk-tree-cols {
+        position: relative;
+        display: flex;
+        gap: 46px;
+        justify-content: center;
+      }
+      .atk-web {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 0;
+      }
+      .atk-web line {
+        stroke: rgba(255, 255, 255, 0.07);
+        stroke-width: 0.25;
+      }
+      .atk-col {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .atk-col-label {
+        margin-top: 16px;
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 15px;
+        letter-spacing: 2px;
+        padding: 8px 22px;
+        border-radius: 3px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      /* ── Caractéristiques (image 2) : 4 colonnes, empilement de paliers ── */
+      .stats-header {
+        display: flex;
+        align-items: baseline;
+        gap: 10px;
+        margin-bottom: 22px;
+      }
+      .stats-points-label {
+        font-size: 11px;
+        letter-spacing: 2px;
+        color: rgba(255, 255, 255, 0.4);
+        text-transform: uppercase;
+      }
+      .stats-points-count {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 30px;
+        color: var(--yellow);
+      }
+      .stats-points-count.zero {
+        color: rgba(255, 255, 255, 0.3);
+      }
+      .stats-points-suffix {
+        font-size: 11px;
+        letter-spacing: 1px;
+        color: rgba(255, 255, 255, 0.35);
+        text-transform: uppercase;
+      }
+
+      /* ── Arbre Caractéristiques (façon image de référence 4) : 4 branches
+         verticales (Force/Robustesse à gauche, Agilité/Endurance à droite)
+         convergeant vers un panneau de détail central — remplace l'ancien
+         empilement en colonnes plates. ── */
+      .stat-tree-row {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 34px;
+        flex: 1;
+        padding: 6px 0 20px;
+      }
+      .stat-branches-side {
+        display: flex;
+        gap: 22px;
+      }
+      .stat-branch {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+      }
+      .stat-branch .stat-col-footer {
+        margin-top: 12px;
+      }
+      .node-col {
+        display: flex;
+        flex-direction: column-reverse;
+        align-items: center;
+        gap: 4px;
+      }
+      .node-link-vert {
+        width: 2px;
+        height: 18px;
+        background: rgba(255, 255, 255, 0.1);
+        flex-shrink: 0;
+      }
+      .stat-hub {
+        width: 320px;
+      }
+
+      .stat-col-footer {
+        text-align: center;
+        margin-top: auto;
+      }
+      .stat-col-footer .icon-big {
+        font-size: 46px;
+        margin-bottom: 8px;
+        filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.5));
+      }
+      .stat-col-footer .nom {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 16px;
+        letter-spacing: 2px;
+        color: #fff;
+      }
+      .stat-col-footer .desc {
+        font-size: 10px;
+        color: rgba(255, 255, 255, 0.35);
+        margin-top: 4px;
+        padding: 0 6px;
+        line-height: 1.5;
+      }
+
+      .toast {
+        position: fixed;
+        bottom: 28px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(20, 16, 4, 0.95);
+        border: 1px solid var(--border);
+        color: var(--yellow-light);
+        font-size: 13px;
+        letter-spacing: 0.5px;
+        padding: 10px 20px;
+        border-radius: 4px;
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+        z-index: 5;
+        animation: toast-in 0.2s ease;
+      }
+      @keyframes toast-in {
+        from {
+          opacity: 0;
+          transform: translate(-50%, 10px);
+        }
+        to {
+          opacity: 1;
+          transform: translate(-50%, 0);
+        }
+      }
+
+      .empty-state {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        color: rgba(255, 255, 255, 0.25);
+      }
+      .empty-state .icon {
+        font-size: 48px;
+        opacity: 0.5;
+        filter: grayscale(1);
+      }
+      .empty-state .label {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 20px;
+        letter-spacing: 2px;
+        color: rgba(255, 255, 255, 0.35);
+      }
+      .empty-state .sub {
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.2);
+      }
+
+      ::-webkit-scrollbar {
+        width: 6px;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: rgba(240, 180, 41, 0.3);
+        border-radius: 3px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="particles"></canvas>
+    <div id="root"></div>
+    <script type="text/babel">
+      const { useState, useEffect, useMemo } = React;
+
+      // ─── Fond de particules (braises dorées) ─────────────────────────────
+      function useParticles() {
+        useEffect(() => {
+          const canvas = document.getElementById("particles");
+          const ctx = canvas.getContext("2d");
+          let w, h, particles, raf;
+          function resize() {
+            w = canvas.width = window.innerWidth;
+            h = canvas.height = window.innerHeight;
+          }
+          resize();
+          window.addEventListener("resize", resize);
+          function makeParticle() {
+            return {
+              x: Math.random() * w,
+              y: h + Math.random() * 40,
+              r: 0.6 + Math.random() * 1.8,
+              speed: 0.25 + Math.random() * 0.7,
+              drift: (Math.random() - 0.5) * 0.4,
+              alpha: 0.15 + Math.random() * 0.5,
+              flicker: Math.random() * Math.PI * 2,
+            };
+          }
+          particles = Array.from({ length: 60 }, makeParticle);
+          function tick() {
+            ctx.clearRect(0, 0, w, h);
+            particles.forEach((p) => {
+              p.y -= p.speed;
+              p.x += p.drift;
+              p.flicker += 0.05;
+              if (p.y < -10) Object.assign(p, makeParticle(), { y: h + 10 });
+              const a = p.alpha * (0.6 + 0.4 * Math.sin(p.flicker));
+              const grad = ctx.createRadialGradient(
+                p.x,
+                p.y,
+                0,
+                p.x,
+                p.y,
+                p.r * 4,
+              );
+              grad.addColorStop(0, `rgba(240,180,41,${a})`);
+              grad.addColorStop(1, "rgba(240,180,41,0)");
+              ctx.fillStyle = grad;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.r * 4, 0, Math.PI * 2);
+              ctx.fill();
+            });
+            raf = requestAnimationFrame(tick);
+          }
+          tick();
+          return () => {
+            cancelAnimationFrame(raf);
+            window.removeEventListener("resize", resize);
+          };
+        }, []);
+      }
+
+      function burst(x, y, color = "240,180,41") {
+        const canvas = document.getElementById("particles");
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        const bits = Array.from({ length: 22 }, () => ({
+          x,
+          y,
+          vx: (Math.random() - 0.5) * 7,
+          vy: (Math.random() - 0.5) * 7 - 1,
+          life: 1,
+        }));
+        function step() {
+          ctx.save();
+          bits.forEach((b) => {
+            b.x += b.vx;
+            b.y += b.vy;
+            b.vy += 0.15;
+            b.life -= 0.025;
+            if (b.life <= 0) return;
+            ctx.fillStyle = `rgba(${color},${b.life})`;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, 2.4 * b.life, 0, Math.PI * 2);
+            ctx.fill();
+          });
+          ctx.restore();
+          if (bits.some((b) => b.life > 0)) requestAnimationFrame(step);
+        }
+        step();
+      }
+
+      // ─── Données statiques ────────────────────────────────────────────────
+      // Styles Attaque reconstruits (voir Server/systems/jobs.lua → SORTS_PAR_MAGIE) :
+      // Poing (coups de poing), Pied (coups de pied), TCG (Tête/Coude/Genou).
+      const ICONS_STYLE = { Poing: "👊", Pied: "🦵", TCG: "🥋" };
+      const ICONS_STATS = {
+        Force: "💥",
+        Robustesse: "🛡️",
+        Agilite: "💨",
+        Endurance: "🏃",
+      };
+      const MAX_TIER_ATTAQUE = 10;
+      // Ordre + couleur d'affichage des 3 colonnes de l'arbre Attaque combiné
+      // (façon référence : POING rouge, PIED bleu, TCG vert).
+      const STYLES_ATTAQUE_UI = [
+        { key: "Poing", label: "POING", color: "var(--stat-force)" },
+        { key: "Pied", label: "PIED", color: "var(--cyan)" },
+        { key: "TCG", label: "TCG", color: "var(--green)" },
+      ];
+
+      const CATEGORIES = [
+        { key: "attaque", label: "Attaque", icon: "⚔️", cls: "attaque" },
+        { key: "armes", label: "Armes", icon: "🗡️", cls: "armes" },
+        { key: "defense", label: "Défense", icon: "🛡️", cls: "defense" },
+        { key: "combo", label: "Combo", icon: "🔗", cls: "combo" },
+      ];
+
+      // Ordre d'affichage des 4 branches de Caractéristiques (gauche → droite,
+      // façon image de référence) : Force/Robustesse à gauche, Agilité/Endurance
+      // à droite, de part et d'autre du panneau de détail central.
+      const ORDRE_STATS = ["Force", "Robustesse", "Agilite", "Endurance"];
+      const STAT_COLOR = {
+        Force: "var(--stat-force)",
+        Robustesse: "var(--stat-robustesse)",
+        Agilite: "var(--stat-agilite)",
+        Endurance: "var(--stat-endurance)",
+      };
+
+      // Extrait la valeur numérique + l'unité d'un texte serveur du type
+      // "+5% de dégâts par niveau" ou "+30 HP max par niveau" — pour
+      // afficher un effet CUMULÉ par palier sans dupliquer les constantes
+      // de Server/systems/competences.lua (BONUS_PAR_NIVEAU_STATS) côté
+      // client : on part du texte déjà envoyé et on multiplie par le palier.
+      function parseEffet(effet) {
+        if (!effet) return null;
+        const m = effet.match(/(\d+(?:\.\d+)?)/);
+        if (!m) return null;
+        const num = parseFloat(m[1]);
+        let unit = effet
+          .slice(m.index + m[1].length)
+          .replace(/par niveau/i, "")
+          .trim();
+        return { num, unit };
+      }
+
+      function useBranchesForCategorie(categorie, etat) {
+        return useMemo(() => {
+          if (!etat || !categorie) return [];
+          if (categorie === "attaque") {
+            return Object.keys(etat.tiers_attaque || {}).map((style) => ({
+              key: style,
+              icon: ICONS_STYLE[style] || "❔",
+              nom: style,
+              maxTier: MAX_TIER_ATTAQUE,
+              tierActuel: etat.tiers_attaque[style] || 0,
+              couts: etat.cout_attaque || [],
+            }));
+          }
+          if (categorie === "defense") {
+            return Object.keys(etat.tiers_defense || {}).map((br) => ({
+              key: br,
+              icon: null,
+              nom: br,
+              maxTier: 3,
+              tierActuel: etat.tiers_defense[br] || 0,
+              couts: etat.cout_defense || [],
+            }));
+          }
+          if (categorie === "combo") {
+            return Object.keys(etat.tiers_combo || {}).map((br) => ({
+              key: br,
+              icon: null,
+              nom: br,
+              maxTier: 3,
+              tierActuel: etat.tiers_combo[br] || 0,
+              couts: etat.cout_combo || [],
+            }));
+          }
+          // "armes" : page réservée, pas encore de catalogue de branches.
+          return [];
+        }, [categorie, etat]);
+      }
+
+      function getNodeInfo(
+        categorie,
+        branchKey,
+        tier,
+        sortsCatalogue,
+        defenseCatalogue,
+        comboCatalogue,
+      ) {
+        if (categorie === "attaque") {
+          const t =
+            sortsCatalogue?.[branchKey]?.[tier] ||
+            sortsCatalogue?.[branchKey]?.[String(tier)];
+          return {
+            icon: ICONS_STYLE[branchKey] || "❔",
+            nom: t ? t.nom : branchKey + " — Palier " + tier,
+            desc: t ? t.desc : "",
+            type: "Attaque (" + branchKey + ")",
+            degats: t ? t.degats : null,
+            mana: t ? t.mana : null,
+            cooldown: "Partagé · 0.6s",
+            // Envoyé par le serveur (voir Server/systems/competences.lua →
+            // CatalogueAttaqueAvecStatut) : false tant que la technique n'a
+            // pas encore d'animation propre (Server/systems/combat.lua →
+            // ANIMATIONS_PAR_TECHNIQUE). Un palier absent du catalogue
+            // (défensif, ne devrait pas arriver) est traité comme non prêt.
+            pret: t ? !!t.pret : false,
+          };
+        }
+        const cat = categorie === "defense" ? defenseCatalogue : comboCatalogue;
+        const c = cat?.[branchKey] || {};
+        return {
+          icon: c.icon || (categorie === "defense" ? "🛡️" : "🔗"),
+          nom: (c.nom || branchKey) + " — Palier " + tier,
+          desc: c.desc || "",
+          type: categorie === "defense" ? "Défense" : "Combo",
+          cooldown: "—",
+        };
+      }
+
+      function CategoryCards({ etat, onSelect }) {
+        return (
+          <div className="cat-cards">
+            {CATEGORIES.map((c) => {
+              const branches =
+                c.key === "attaque"
+                  ? Object.entries(etat.tiers_attaque || {})
+                  : c.key === "defense"
+                    ? Object.entries(etat.tiers_defense || {})
+                    : c.key === "combo"
+                      ? Object.entries(etat.tiers_combo || {})
+                      : []; // "armes" : pas encore de données catalogue
+              const maxTier = c.key === "attaque" ? MAX_TIER_ATTAQUE : 3;
+              const total = branches.length * maxTier;
+              const done = branches.reduce((s, [, v]) => s + v, 0);
+              return (
+                <div
+                  key={c.key}
+                  className={"cat-card " + c.cls}
+                  onClick={(e) => {
+                    const rect = e.currentTarget.getBoundingClientRect();
+                    burst(rect.left + rect.width / 2, rect.top + 40);
+                    onSelect(c.key);
+                  }}
+                >
+                  <div className="cat-icon-big">{c.icon}</div>
+                  <div className="cat-nom">{c.label}</div>
+                  <div className="cat-prog">
+                    {total === 0
+                      ? "Bientôt disponible"
+                      : `${done}/${total} débloqués`}
+                  </div>
+                  <div className="cat-badge">{c.icon}</div>
+                </div>
+              );
+            })}
+          </div>
+        );
+      }
+
+      function BranchCards({ categorie, etat, onSelect }) {
+        const branches = useBranchesForCategorie(categorie, etat);
+        return (
+          <div className="branch-cards">
+            {branches.map((b) => (
+              <div
+                key={b.key}
+                className="branch-card"
+                onClick={(e) => {
+                  const rect = e.currentTarget.getBoundingClientRect();
+                  burst(rect.left + rect.width / 2, rect.top + rect.height / 2);
+                  onSelect(b.key);
+                }}
+              >
+                <div className="b-icon">
+                  {b.icon || (categorie === "defense" ? "🛡️" : "🔗")}
+                </div>
+                <div className="b-nom">{b.nom}</div>
+                <div className="b-prog">
+                  {b.tierActuel}/{b.maxTier}
+                </div>
+                <div className="b-bar">
+                  <div
+                    className="b-bar-fill"
+                    style={{ width: (b.tierActuel / b.maxTier) * 100 + "%" }}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
+        );
+      }
+
+      function TreeAndDetail({
+        categorie,
+        branche,
+        etat,
+        sortsCatalogue,
+        defenseCatalogue,
+        comboCatalogue,
+        onDebloquer,
+      }) {
+        const branches = useBranchesForCategorie(categorie, etat);
+        const branch = branches.find((b) => b.key === branche);
+        const [tier, setTier] = useState(1);
+
+        useEffect(() => {
+          if (branch) setTier(Math.min(branch.tierActuel + 1, branch.maxTier));
+        }, [branche]);
+
+        if (!branch) return null;
+        const info = getNodeInfo(
+          categorie,
+          branche,
+          tier,
+          sortsCatalogue,
+          defenseCatalogue,
+          comboCatalogue,
+        );
+        const dejaDebloque = tier <= branch.tierActuel;
+        const estProchain = tier === branch.tierActuel + 1;
+        const cout = branch.couts[tier - 1];
+        const assezDePoints = etat.points_dispo >= (cout || 0);
+
+        let btnClass = "locked-out";
+        let btnLabel = "🔒 Débloque d'abord le palier précédent";
+        if (dejaDebloque) {
+          btnClass = "done";
+          btnLabel = "✓ Débloqué";
+        } else if (estProchain) {
+          if (assezDePoints) {
+            btnClass = "ready";
+            btnLabel = "Débloquer — " + cout + " pt" + (cout > 1 ? "s" : "");
+          } else {
+            btnClass = "no-points";
+            btnLabel = "Pas assez de points (" + cout + " requis)";
+          }
+        }
+
+        return (
+          <div className="tree-detail-row">
+            <div className="trees-col">
+              <div className="branch-block">
+                <div className="branch-title">
+                  <span className="icon">{branch.icon || info.icon}</span>
+                  <span className="nom">{branch.nom}</span>
+                  <span className="prog">
+                    {branch.tierActuel}/{branch.maxTier}
+                  </span>
+                </div>
+                <div className="node-row">
+                  {Array.from({ length: branch.maxTier }, (_, i) => i + 1).map(
+                    (t) => {
+                      const state =
+                        t <= branch.tierActuel
+                          ? "unlocked"
+                          : t === branch.tierActuel + 1
+                            ? "next-available"
+                            : "locked";
+                      return (
+                        <React.Fragment key={t}>
+                          {t > 1 && (
+                            <div
+                              className={
+                                "node-link" +
+                                (t <= branch.tierActuel ? " done" : "")
+                              }
+                            />
+                          )}
+                          <div
+                            className={
+                              "node " + state + (t === tier ? " selected" : "")
+                            }
+                            onClick={(e) => {
+                              const rect =
+                                e.currentTarget.getBoundingClientRect();
+                              burst(
+                                rect.left + rect.width / 2,
+                                rect.top + rect.height / 2,
+                                state === "locked"
+                                  ? "150,150,150"
+                                  : "240,180,41",
+                              );
+                              setTier(t);
+                            }}
+                          >
+                            {branch.icon || info.icon}
+                            {state === "locked" && (
+                              <span className="lock-badge">🔒</span>
+                            )}
+                            <span className="tier-num">{t}</span>
+                          </div>
+                        </React.Fragment>
+                      );
+                    },
+                  )}
+                </div>
+              </div>
+            </div>
+            <div className="detail-col">
+              <div className="detail-icon">{info.icon}</div>
+              <div className="detail-name">{info.nom}</div>
+              <div className="detail-sub">{info.type}</div>
+              <div className="detail-desc">{info.desc}</div>
+              <div className="info-grid">
+                <div className="info-chip">
+                  <div className="v">{info.type}</div>
+                  <div className="l">Type</div>
+                </div>
+                <div className="info-chip">
+                  <div className="v">Palier {tier}</div>
+                  <div className="l">Grade</div>
+                </div>
+                {info.degats != null && (
+                  <div className="info-chip">
+                    <div className="v">{info.degats}</div>
+                    <div className="l">Dégâts</div>
+                  </div>
+                )}
+                {info.mana != null && (
+                  <div className="info-chip">
+                    <div className="v">{info.mana}</div>
+                    <div className="l">Adrénaline</div>
+                  </div>
+                )}
+                <div className="info-chip">
+                  <div className="v">{info.cooldown}</div>
+                  <div className="l">Cooldown</div>
+                </div>
+                <div className="info-chip">
+                  <div className="v">{dejaDebloque ? "—" : (cout ?? "—")}</div>
+                  <div className="l">Points nécessaires</div>
+                </div>
+              </div>
+              <div className="progress-line">
+                <span>Améliorations</span>
+                <span>
+                  {branch.tierActuel}/{branch.maxTier}
+                </span>
+              </div>
+              <div className="progress-bg">
+                <div
+                  className="progress-fill"
+                  style={{
+                    width: (branch.tierActuel / branch.maxTier) * 100 + "%",
+                  }}
+                />
+              </div>
+              <div className="level-row">
+                {Array.from({ length: branch.maxTier }, (_, i) => i + 1).map(
+                  (t) => (
+                    <button
+                      key={t}
+                      className={
+                        "level-btn" +
+                        (t <= branch.tierActuel ? " done" : "") +
+                        (t === tier ? " active" : "")
+                      }
+                      onClick={() => setTier(t)}
+                    >
+                      {t}
+                    </button>
+                  ),
+                )}
+              </div>
+              <button
+                className={"btn-debloquer " + btnClass}
+                disabled={btnClass !== "ready"}
+                onClick={() =>
+                  estProchain &&
+                  assezDePoints &&
+                  onDebloquer(categorie, branche)
+                }
+              >
+                {btnLabel}
+              </button>
+            </div>
+          </div>
+        );
+      }
+
+      // ─── Toile décorative en arrière-plan de l'arbre Attaque combiné ─────
+      // Coordonnées en % (viewBox 0-100) pour s'adapter à la largeur/hauteur
+      // réelle du conteneur — purement visuel, ne dépend d'aucun état réel.
+      const ATK_WEB_LINES = [
+        [16.6, 6, 50, 15],
+        [50, 6, 83.3, 15],
+        [16.6, 15, 50, 24],
+        [50, 15, 83.3, 6],
+        [16.6, 24, 50, 33],
+        [50, 24, 83.3, 33],
+        [16.6, 33, 50, 24],
+        [50, 33, 83.3, 42],
+        [16.6, 42, 50, 51],
+        [50, 42, 83.3, 33],
+        [16.6, 51, 50, 42],
+        [50, 51, 83.3, 60],
+        [16.6, 60, 50, 69],
+        [50, 60, 83.3, 51],
+        [16.6, 69, 50, 78],
+        [50, 69, 83.3, 78],
+        [16.6, 78, 50, 87],
+        [50, 78, 83.3, 69],
+        [16.6, 87, 50, 96],
+        [50, 87, 83.3, 96],
+      ];
+      function AttaqueWeb() {
+        return (
+          <svg
+            className="atk-web"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+          >
+            {ATK_WEB_LINES.map(([x1, y1, x2, y2], i) => (
+              <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} />
+            ))}
+          </svg>
+        );
+      }
+
+      function AttaqueColumn({
+        styleDef,
+        tierActuel,
+        selected,
+        onSelectNode,
+        sortsCatalogue,
+      }) {
+        return (
+          <div className="atk-col">
+            <div className="node-col">
+              {Array.from({ length: MAX_TIER_ATTAQUE }, (_, i) => i + 1).map(
+                (t) => {
+                  // Une technique pas encore développée (pas d'anim propre, voir
+                  // .pret envoyé par le serveur) reste verrouillée (cadenas)
+                  // même si c'est normalement le prochain palier logique — sauf
+                  // si elle est déjà débloquée (donnée existante côté joueur).
+                  const catEntry =
+                    sortsCatalogue?.[styleDef.key]?.[t] ||
+                    sortsCatalogue?.[styleDef.key]?.[String(t)];
+                  const pret = catEntry ? !!catEntry.pret : false;
+                  const state =
+                    t <= tierActuel
+                      ? "unlocked"
+                      : !pret
+                        ? "locked"
+                        : t === tierActuel + 1
+                          ? "next-available"
+                          : "locked";
+                  const isSel =
+                    selected &&
+                    selected.style === styleDef.key &&
+                    selected.tier === t;
+                  return (
+                    <React.Fragment key={t}>
+                      {t > 1 && (
+                        <div
+                          className="node-link-vert"
+                          style={
+                            t <= tierActuel
+                              ? {
+                                  background: styleDef.color,
+                                  boxShadow: `0 0 6px ${styleDef.color}`,
+                                }
+                              : undefined
+                          }
+                        />
+                      )}
+                      <div
+                        className={"node " + state + (isSel ? " selected" : "")}
+                        style={
+                          state !== "locked"
+                            ? { borderColor: styleDef.color }
+                            : undefined
+                        }
+                        onClick={(e) => {
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          burst(
+                            rect.left + rect.width / 2,
+                            rect.top + rect.height / 2,
+                            state === "locked" ? "150,150,150" : "240,180,41",
+                          );
+                          onSelectNode(t);
+                        }}
+                      >
+                        {t === MAX_TIER_ATTAQUE
+                          ? "👑"
+                          : ICONS_STYLE[styleDef.key] || "🥊"}
+                        {state === "locked" && (
+                          <span className="lock-badge">🔒</span>
+                        )}
+                        <span className="tier-num">{t}</span>
+                      </div>
+                    </React.Fragment>
+                  );
+                },
+              )}
+            </div>
+            <div className="atk-col-label" style={{ color: styleDef.color }}>
+              {styleDef.label}
+            </div>
+          </div>
+        );
+      }
+
+      // Écran combiné pour "Attaque" : les 3 styles côte à côte (au lieu du
+      // flux cartes-de-style → arbre-d'un-seul-style utilisé par Défense/Combo)
+      // — un seul palier sélectionné à la fois, détail affiché à droite.
+      function AttaqueTree({ etat, sortsCatalogue, onDebloquer }) {
+        const cols = STYLES_ATTAQUE_UI.filter(
+          (s) => (etat.tiers_attaque || {})[s.key] != null,
+        );
+        const [selected, setSelected] = useState(null);
+
+        useEffect(() => {
+          if (selected && cols.some((c) => c.key === selected.style)) return;
+          const first = cols[0];
+          if (!first) return;
+          const tierActuel = (etat.tiers_attaque || {})[first.key] || 0;
+          setSelected({
+            style: first.key,
+            tier: Math.min(tierActuel + 1, MAX_TIER_ATTAQUE),
+          });
+        }, [etat]);
+
+        if (cols.length === 0) return null;
+
+        const style = selected?.style;
+        const tier = selected?.tier || 1;
+        const tierActuel = (etat.tiers_attaque || {})[style] || 0;
+        const info = style
+          ? getNodeInfo("attaque", style, tier, sortsCatalogue)
+          : null;
+        const cout = (etat.cout_attaque || [])[tier - 1];
+        const assezDePoints = (etat.points_dispo || 0) >= (cout || 0);
+        const dejaDebloque = tier <= tierActuel;
+        const estProchain = tier === tierActuel + 1;
+        const pret = info ? !!info.pret : false;
+
+        let btnClass = "locked-out";
+        let btnLabel = "🔒 Débloque d'abord le palier précédent";
+        if (dejaDebloque) {
+          btnClass = "done";
+          btnLabel = "✓ Débloqué";
+        } else if (!pret) {
+          btnClass = "locked-out";
+          btnLabel = "🚧 Technique pas encore développée";
+        } else if (estProchain) {
+          if (assezDePoints) {
+            btnClass = "ready";
+            btnLabel = "Débloquer — " + cout + " pt" + (cout > 1 ? "s" : "");
+          } else {
+            btnClass = "no-points";
+            btnLabel = "Pas assez de points (" + cout + " requis)";
+          }
+        }
+
+        return (
+          <div className="atk-tree-row">
+            <div className="atk-tree-main">
+              <div className="atk-divider" />
+              <div className="atk-tree-cols">
+                <AttaqueWeb />
+                {cols.map((s) => (
+                  <AttaqueColumn
+                    key={s.key}
+                    styleDef={s}
+                    tierActuel={(etat.tiers_attaque || {})[s.key] || 0}
+                    selected={selected}
+                    onSelectNode={(t) => setSelected({ style: s.key, tier: t })}
+                    sortsCatalogue={sortsCatalogue}
+                  />
+                ))}
+              </div>
+            </div>
+            <div className="detail-col">
+              {!selected && (
+                <div className="detail-empty">Sélectionne une technique</div>
+              )}
+              {selected && info && (
+                <React.Fragment>
+                  <div className="detail-icon">{info.icon}</div>
+                  <div className="detail-name">{info.nom}</div>
+                  <div className="detail-sub">{info.type}</div>
+                  <div className="detail-desc">{info.desc}</div>
+                  <div className="info-grid">
+                    <div className="info-chip">
+                      <div className="v">{info.type}</div>
+                      <div className="l">Type</div>
+                    </div>
+                    <div className="info-chip">
+                      <div className="v">Palier {tier}</div>
+                      <div className="l">Grade</div>
+                    </div>
+                    {info.degats != null && (
+                      <div className="info-chip">
+                        <div className="v">{info.degats}</div>
+                        <div className="l">Dégâts</div>
+                      </div>
+                    )}
+                    {info.mana != null && (
+                      <div className="info-chip">
+                        <div className="v">{info.mana}</div>
+                        <div className="l">Adrénaline</div>
+                      </div>
+                    )}
+                    <div className="info-chip">
+                      <div className="v">
+                        {dejaDebloque ? "—" : (cout ?? "—")}
+                      </div>
+                      <div className="l">Points nécessaires</div>
+                    </div>
+                  </div>
+                  <div className="progress-line">
+                    <span>Améliorations</span>
+                    <span>
+                      {tierActuel}/{MAX_TIER_ATTAQUE}
+                    </span>
+                  </div>
+                  <div className="progress-bg">
+                    <div
+                      className="progress-fill"
+                      style={{
+                        width: (tierActuel / MAX_TIER_ATTAQUE) * 100 + "%",
+                      }}
+                    />
+                  </div>
+                  <button
+                    className={"btn-debloquer " + btnClass}
+                    disabled={btnClass !== "ready"}
+                    onClick={() =>
+                      estProchain &&
+                      assezDePoints &&
+                      pret &&
+                      onDebloquer("attaque", style)
+                    }
+                  >
+                    {btnLabel}
+                  </button>
+                </React.Fragment>
+              )}
+            </div>
+          </div>
+        );
+      }
+
+      function TechniquesTab({
+        etat,
+        sortsCatalogue,
+        defenseCatalogue,
+        comboCatalogue,
+        onDebloquer,
+        onReset,
+      }) {
+        const [categorie, setCategorie] = useState(null);
+        const [branche, setBranche] = useState(null);
+        // Utilisé pour savoir s'il y a quoi que ce soit à afficher au niveau 2
+        // (cartes de branches) — vide pour "armes" (page réservée, pas encore
+        // de catalogue) ET pour "attaque" tant qu'aucun style n'a été
+        // réajouté (voir Server/systems/competences.lua → STYLES_ATTAQUE).
+        const branches = useBranchesForCategorie(categorie, etat);
+
+        if (!categorie) {
+          return (
+            <CategoryCards etat={etat} onSelect={(c) => setCategorie(c)} />
+          );
+        }
+        // "attaque" : écran combiné unique (3 colonnes de styles côte à côte,
+        // façon référence) — pas de niveau intermédiaire "cartes de style"
+        // comme pour Défense/Combo.
+        if (categorie === "attaque") {
+          return (
+            <React.Fragment>
+              <div className="back-row">
+                <button className="btn-back" onClick={() => setCategorie(null)}>
+                  ← Retour
+                </button>
+                {branches.length > 0 && (
+                  <ResetButton
+                    label="Réinitialiser Attaque"
+                    onConfirm={() => onReset("attaque")}
+                  />
+                )}
+              </div>
+              {branches.length === 0 ? (
+                <EmptyTab label="Attaque" />
+              ) : (
+                <AttaqueTree
+                  etat={etat}
+                  sortsCatalogue={sortsCatalogue}
+                  onDebloquer={onDebloquer}
+                />
+              )}
+            </React.Fragment>
+          );
+        }
+        if (!branche) {
+          const catLabel =
+            CATEGORIES.find((c) => c.key === categorie)?.label || categorie;
+          return (
+            <React.Fragment>
+              <div className="back-row">
+                <button className="btn-back" onClick={() => setCategorie(null)}>
+                  ← Retour
+                </button>
+                {branches.length > 0 && (
+                  <ResetButton
+                    label={"Réinitialiser " + catLabel}
+                    onConfirm={() => onReset(categorie)}
+                  />
+                )}
+              </div>
+              {branches.length === 0 ? (
+                <EmptyTab label={catLabel} />
+              ) : (
+                <BranchCards
+                  categorie={categorie}
+                  etat={etat}
+                  onSelect={(b) => setBranche(b)}
+                />
+              )}
+            </React.Fragment>
+          );
+        }
+        return (
+          <React.Fragment>
+            <div className="back-row">
+              <button className="btn-back" onClick={() => setBranche(null)}>
+                ← Retour aux styles
+              </button>
+            </div>
+            <TreeAndDetail
+              categorie={categorie}
+              branche={branche}
+              etat={etat}
+              sortsCatalogue={sortsCatalogue}
+              defenseCatalogue={defenseCatalogue}
+              comboCatalogue={comboCatalogue}
+              onDebloquer={onDebloquer}
+            />
+          </React.Fragment>
+        );
+      }
+
+      // ─── Onglet Caractéristiques (image 4) : arbre à 4 branches convergeant
+      // vers un panneau de détail central — même modèle de données qu'avant
+      // (etat.niveaux_stats / etat.cout_stats / statsCatalogue), juste une
+      // présentation en arbre au lieu de colonnes plates.
+      const STAT_MAX_TIER = 5;
+
+      function StatBranch({ col, etat, catalogue, selected, onSelectNode }) {
+        const c = catalogue?.[col] || {};
+        const tierActuel = (etat.niveaux_stats || {})[col] || 0;
+        const colorVar = STAT_COLOR[col] || "var(--yellow)";
+
+        return (
+          <div className="stat-branch">
+            <div className="node-col">
+              {Array.from({ length: STAT_MAX_TIER }, (_, i) => i + 1).map(
+                (t) => {
+                  const state =
+                    t <= tierActuel
+                      ? "unlocked"
+                      : t === tierActuel + 1
+                        ? "next-available"
+                        : "locked";
+                  const isSel =
+                    selected && selected.col === col && selected.tier === t;
+                  return (
+                    <React.Fragment key={t}>
+                      {t > 1 && (
+                        <div
+                          className="node-link-vert"
+                          style={
+                            t <= tierActuel
+                              ? {
+                                  background: colorVar,
+                                  boxShadow: `0 0 6px ${colorVar}`,
+                                }
+                              : undefined
+                          }
+                        />
+                      )}
+                      <div
+                        className={"node " + state + (isSel ? " selected" : "")}
+                        style={
+                          state !== "locked"
+                            ? { borderColor: colorVar }
+                            : undefined
+                        }
+                        onClick={(e) => {
+                          const rect = e.currentTarget.getBoundingClientRect();
+                          burst(
+                            rect.left + rect.width / 2,
+                            rect.top + rect.height / 2,
+                            state === "locked" ? "150,150,150" : "240,180,41",
+                          );
+                          onSelectNode(col, t);
+                        }}
+                      >
+                        {t === STAT_MAX_TIER ? "👑" : ICONS_STATS[col] || "✦"}
+                        {state === "locked" && (
+                          <span className="lock-badge">🔒</span>
+                        )}
+                        <span className="tier-num">{t}</span>
+                      </div>
+                    </React.Fragment>
+                  );
+                },
+              )}
+            </div>
+            <div className="stat-col-footer">
+              <div className="icon-big">
+                {c.icon || ICONS_STATS[col] || "✦"}
+              </div>
+              <div className="nom">{c.nom || col}</div>
+            </div>
+          </div>
+        );
+      }
+
+      function CaracteristiquesTab({
+        etat,
+        statsCatalogue,
+        onDebloquer,
+        onReset,
+      }) {
+        const points = etat.points_dispo || 0;
+        const cols = Object.keys(etat.niveaux_stats || {});
+        const ordered = ORDRE_STATS.filter((c) => cols.includes(c)).concat(
+          cols.filter((c) => !ORDRE_STATS.includes(c)),
+        );
+        const left = ordered.slice(0, Math.ceil(ordered.length / 2));
+        const right = ordered.slice(Math.ceil(ordered.length / 2));
+
+        const [selected, setSelected] = useState(null);
+        useEffect(() => {
+          if (!ordered.length) return;
+          if (!selected || !ordered.includes(selected.col)) {
+            const first = ordered[0];
+            const tierActuel = (etat.niveaux_stats || {})[first] || 0;
+            setSelected({
+              col: first,
+              tier: Math.min(tierActuel + 1, STAT_MAX_TIER),
+            });
+          }
+        }, [etat]);
+
+        const col = selected?.col;
+        const tier = selected?.tier || 1;
+        const c = statsCatalogue?.[col] || {};
+        const tierActuel = (etat.niveaux_stats || {})[col] || 0;
+        const cout = (etat.cout_stats || [])[tier - 1];
+        const assezDePoints = points >= (cout || 0);
+        const dejaDebloque = tier <= tierActuel;
+        const estProchain = tier === tierActuel + 1;
+        const parsed = parseEffet(c.effet);
+        const cumule = parsed ? parsed.num * tier + parsed.unit : null;
+
+        let btnClass = "locked-out";
+        let btnLabel = "🔒 Débloque d'abord le palier précédent";
+        if (dejaDebloque) {
+          btnClass = "done";
+          btnLabel = "✓ Débloqué";
+        } else if (estProchain) {
+          if (assezDePoints) {
+            btnClass = "ready";
+            btnLabel = "Débloquer — " + cout + " pt" + (cout > 1 ? "s" : "");
+          } else {
+            btnClass = "no-points";
+            btnLabel = "Pas assez de points (" + cout + " requis)";
+          }
+        }
+
+        return (
+          <React.Fragment>
+            <div className="stats-header">
+              <span
+                className={"stats-points-count" + (points === 0 ? " zero" : "")}
+              >
+                {points}
+              </span>
+              <span className="stats-points-suffix">
+                Points d'Améliorations
+              </span>
+              <ResetButton
+                label="Réinitialiser"
+                onConfirm={() => onReset("stats")}
+                style={{ marginLeft: "auto" }}
+              />
+            </div>
+            <div className="stat-tree-row">
+              <div className="stat-branches-side">
+                {left.map((c2) => (
+                  <StatBranch
+                    key={c2}
+                    col={c2}
+                    etat={etat}
+                    catalogue={statsCatalogue}
+                    selected={selected}
+                    onSelectNode={(cc, t) => setSelected({ col: cc, tier: t })}
+                  />
+                ))}
+              </div>
+              <div className="detail-col stat-hub">
+                {!selected && (
+                  <div className="detail-empty">Sélectionne un palier</div>
+                )}
+                {selected && (
+                  <React.Fragment>
+                    <div className="detail-icon">
+                      {c.icon || ICONS_STATS[col] || "✦"}
+                    </div>
+                    <div className="detail-name">
+                      {(c.nom || col) + " — Palier " + tier}
+                    </div>
+                    <div className="detail-sub">Caractéristique</div>
+                    <div className="detail-desc">
+                      {cumule != null
+                        ? "Effet cumulé : " + cumule
+                        : c.desc || ""}
+                    </div>
+                    <div className="info-grid">
+                      <div className="info-chip">
+                        <div className="v">Caractéristique</div>
+                        <div className="l">Type</div>
+                      </div>
+                      <div className="info-chip">
+                        <div className="v">Palier {tier}</div>
+                        <div className="l">Grade</div>
+                      </div>
+                      <div className="info-chip">
+                        <div className="v">
+                          {dejaDebloque ? "—" : (cout ?? "—")}
+                        </div>
+                        <div className="l">Points nécessaires</div>
+                      </div>
+                      <div className="info-chip">
+                        <div className="v">
+                          {tierActuel}/{STAT_MAX_TIER}
+                        </div>
+                        <div className="l">Améliorations</div>
+                      </div>
+                    </div>
+                    <div className="progress-bg">
+                      <div
+                        className="progress-fill"
+                        style={{
+                          width: (tierActuel / STAT_MAX_TIER) * 100 + "%",
+                        }}
+                      />
+                    </div>
+                    <div className="level-row">
+                      {Array.from(
+                        { length: STAT_MAX_TIER },
+                        (_, i) => i + 1,
+                      ).map((t) => (
+                        <button
+                          key={t}
+                          className={
+                            "level-btn" +
+                            (t <= tierActuel ? " done" : "") +
+                            (t === tier ? " active" : "")
+                          }
+                          onClick={() => setSelected({ col, tier: t })}
+                        >
+                          {t}
+                        </button>
+                      ))}
+                    </div>
+                    <button
+                      className={"btn-debloquer " + btnClass}
+                      disabled={btnClass !== "ready"}
+                      onClick={() =>
+                        estProchain &&
+                        assezDePoints &&
+                        onDebloquer("stats", col)
+                      }
+                    >
+                      {btnLabel}
+                    </button>
+                  </React.Fragment>
+                )}
+              </div>
+              <div className="stat-branches-side">
+                {right.map((c2) => (
+                  <StatBranch
+                    key={c2}
+                    col={c2}
+                    etat={etat}
+                    catalogue={statsCatalogue}
+                    selected={selected}
+                    onSelectNode={(cc, t) => setSelected({ col: cc, tier: t })}
+                  />
+                ))}
+              </div>
+            </div>
+          </React.Fragment>
+        );
+      }
+
+      // ─── Bouton de réinitialisation (respec) — double-clic de confirmation
+      // (pas de window.confirm() natif dans ce contexte WebUI) : le premier
+      // clic passe le bouton en état "confirming" pendant 3.5s, le second
+      // clic dans ce délai déclenche réellement onConfirm(). ───────────────
+      function ResetButton({ label, onConfirm, style }) {
+        const [confirming, setConfirming] = useState(false);
+        useEffect(() => {
+          if (!confirming) return;
+          const id = setTimeout(() => setConfirming(false), 3500);
+          return () => clearTimeout(id);
+        }, [confirming]);
+
+        return (
+          <button
+            className={"btn-reset" + (confirming ? " confirming" : "")}
+            style={style}
+            onClick={() => {
+              if (confirming) {
+                setConfirming(false);
+                onConfirm();
+              } else setConfirming(true);
+            }}
+          >
+            {confirming ? "⚠ Confirmer ?" : "↺ " + label}
+          </button>
+        );
+      }
+
+      function EmptyTab({ label }) {
+        return (
+          <div className="empty-state">
+            <div className="icon">🚧</div>
+            <div className="label">{label}</div>
+            <div className="sub">En construction</div>
+          </div>
+        );
+      }
+
+      // Ordre demandé : Art Martiaux → Combat → Clan → Caractéristiques → Eveil.
+      // "Armes" n'est plus un onglet à part : c'est une carte à l'intérieur de
+      // l'onglet Combat (juste après Attaque, voir CATEGORIES ci-dessus).
+      const NAV = [
+        {
+          key: "artmartiaux",
+          label: "Art Martiaux",
+          side: "left",
+          empty: true,
+        },
+        { key: "combat", label: "Combat", side: "left" },
+        { key: "clan", label: "Clan", side: "right", empty: true },
+        { key: "carac", label: "Caractéristiques", side: "right" },
+        { key: "eveil", label: "Eveil", side: "right", empty: true },
+      ];
+
+      function App() {
+        useParticles();
+
+        const [tab, setTab] = useState("combat");
+        const [etat, setEtat] = useState(null);
+        const [sortsCatalogue, setSortsCatalogue] = useState({});
+        const [statsCatalogue, setStatsCatalogue] = useState({});
+        const [defenseCatalogue, setDefenseCatalogue] = useState({});
+        const [comboCatalogue, setComboCatalogue] = useState({});
+        const [toast, setToast] = useState(null);
+
+        useEffect(() => {
+          Events.Call("UIReady");
+
+          Events.Subscribe(
+            "SetProgression",
+            (e, sortsCat, statsCat, defCat, comboCat) => {
+              setEtat(e);
+              setSortsCatalogue(sortsCat || {});
+              setStatsCatalogue(statsCat || {});
+              setDefenseCatalogue(defCat || {});
+              setComboCatalogue(comboCat || {});
+            },
+          );
+
+          Events.Subscribe("RefreshProgression", (e) => setEtat(e));
+
+          Events.Subscribe("Refus", (message) => {
+            setToast(message);
+            setTimeout(() => setToast(null), 2200);
+          });
+        }, []);
+
+        const handleClose = () => Events.Call("FermerCompetences");
+        const handleUnlock = (cat, branche) =>
+          Events.Call("DebloquerNoeud", cat, branche);
+        const handleReset = (cat) => Events.Call("ReinitialiserCategorie", cat);
+
+        const points = etat ? etat.points_dispo : 0;
+
+        return (
+          <div className="page">
+            <div className="panel-accent" />
+
+            <div className="topbar">
+              <div className="tab-group left">
+                {NAV.filter((n) => n.side === "left").map((n) => (
+                  <button
+                    key={n.key}
+                    className={
+                      "navtab" +
+                      (tab === n.key ? " active" : "") +
+                      (n.empty ? " " : "")
+                    }
+                    onClick={() => setTab(n.key)}
+                  >
+                    {n.label}
+                  </button>
+                ))}
+              </div>
+              <div className="logo-wordmark">
+                TOKYO<span>REVENGERS</span>
+              </div>
+              <div className="tab-group right">
+                {NAV.filter((n) => n.side === "right").map((n) => (
+                  <button
+                    key={n.key}
+                    className={"navtab" + (tab === n.key ? " active" : "")}
+                    onClick={() => setTab(n.key)}
+                  >
+                    {n.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="corner-info">
+              <span className="niveau-badge">
+                NIV. {etat ? etat.niveau : 1}
+              </span>
+              <span className={"points-badge" + (points === 0 ? " zero" : "")}>
+                ◆ {points} PT{points > 1 ? "S" : ""}
+              </span>
+              <button className="btn-close" onClick={handleClose}>
+                ✕
+              </button>
+            </div>
+
+            <div className="body">
+              {!etat && <div className="detail-empty">Chargement...</div>}
+              {etat && tab === "combat" && (
+                <TechniquesTab
+                  etat={etat}
+                  sortsCatalogue={sortsCatalogue}
+                  defenseCatalogue={defenseCatalogue}
+                  comboCatalogue={comboCatalogue}
+                  onDebloquer={handleUnlock}
+                  onReset={handleReset}
+                />
+              )}
+              {etat && tab === "carac" && (
+                <CaracteristiquesTab
+                  etat={etat}
+                  statsCatalogue={statsCatalogue}
+                  onDebloquer={handleUnlock}
+                  onReset={handleReset}
+                />
+              )}
+              {tab === "clan" && <EmptyTab label="Clan" />}
+              {tab === "artmartiaux" && <EmptyTab label="Art Martiaux" />}
+              {tab === "eveil" && <EmptyTab label="Eveil" />}
+            </div>
+
+            {toast && <div className="toast">{toast}</div>}
+          </div>
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+    </script>
+  </body>
+</html>

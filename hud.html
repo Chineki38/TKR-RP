@@ -1,0 +1,726 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;900&family=Rajdhani:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        background: transparent;
+        overflow: hidden;
+        font-family: "Rajdhani", sans-serif;
+        height: 100vh;
+      }
+
+      /* ── HUD container bas gauche ── */
+      .hud {
+        position: fixed;
+        bottom: 24px;
+        left: 20px;
+        display: flex;
+        align-items: flex-end;
+        gap: 0px;
+        filter: drop-shadow(0 4px 24px rgba(0, 0, 0, 0.7));
+      }
+
+      /* ── Barre d'attaque (mode Combat uniquement) : slots 1-6 équipés
+         depuis le Journal (touche B, Client/systems/journal.lua), bas
+         centre de l'écran — voir images 6-7 de la refonte du menu. ── */
+      .attack-bar {
+        position: fixed;
+        bottom: 26px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        gap: 8px;
+        filter: drop-shadow(0 4px 20px rgba(0, 0, 0, 0.7));
+        animation: attack-bar-in 0.2s ease;
+      }
+      @keyframes attack-bar-in {
+        from {
+          opacity: 0;
+          transform: translateX(-50%) translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateX(-50%) translateY(0);
+        }
+      }
+      .atk-slot {
+        width: 52px;
+        height: 52px;
+        border-radius: 6px;
+        background: rgba(10, 9, 11, 0.85);
+        border: 1px solid rgba(240, 180, 41, 0.25);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        position: relative;
+        overflow: hidden;
+        transition: all 0.15s;
+      }
+      .atk-slot.empty {
+        opacity: 0.35;
+        filter: grayscale(1);
+      }
+      .atk-slot.active {
+        border-color: #f0b429;
+        box-shadow: 0 0 14px rgba(240, 180, 41, 0.55);
+      }
+      .atk-slot .atk-num {
+        position: absolute;
+        top: 2px;
+        left: 4px;
+        font-family: "Cinzel", serif;
+        font-size: 9px;
+        color: rgba(255, 255, 255, 0.5);
+        z-index: 2;
+      }
+      .atk-slot .atk-cd {
+        position: absolute;
+        inset: 0;
+        top: auto;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.72);
+        transform-origin: bottom;
+        transform: scaleY(1);
+        transition: transform linear;
+      }
+
+      /* ── Portrait ── */
+      .portrait-wrap {
+        position: relative;
+        width: 78px;
+        height: 78px;
+        flex-shrink: 0;
+        z-index: 2;
+      }
+      /* Hexagone clippath */
+      .portrait-hex {
+        width: 78px;
+        height: 78px;
+        background: linear-gradient(135deg, #1a1a2e, #0d0d1a);
+        clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 34px;
+        position: relative;
+        overflow: hidden;
+      }
+      .portrait-hex::before {
+        content: "";
+        position: absolute;
+        inset: 2px;
+        clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+        background: linear-gradient(135deg, #0f3460, #16213e);
+        z-index: 0;
+      }
+      .portrait-emoji {
+        position: relative;
+        z-index: 1;
+        font-size: 32px;
+        filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.8));
+      }
+      /* Bordure hex animée */
+      .portrait-border {
+        position: absolute;
+        inset: -2px;
+        clip-path: polygon(50% 0%, 95% 25%, 95% 75%, 50% 100%, 5% 75%, 5% 25%);
+        background: linear-gradient(135deg, #2ecc71, #c9a84c, #2ecc71);
+        background-size: 200% 200%;
+        animation: border-rotate 3s linear infinite;
+        z-index: -1;
+      }
+      @keyframes border-rotate {
+        0% {
+          background-position: 0% 50%;
+        }
+        50% {
+          background-position: 100% 50%;
+        }
+        100% {
+          background-position: 0% 50%;
+        }
+      }
+
+      /* Badge mode combat (Mains / Combat) */
+      .mode-badge {
+        font-family: "Cinzel", serif;
+        font-size: 8px;
+        font-weight: 700;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        padding: 2px 6px;
+        border-radius: 2px;
+        display: inline-block;
+        margin-bottom: 6px;
+      }
+      .mode-badge.mains {
+        color: rgba(255, 255, 255, 0.55);
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+      }
+      .mode-badge.combat {
+        color: #ffd166;
+        background: rgba(240, 180, 41, 0.2);
+        border: 1px solid rgba(240, 180, 41, 0.5);
+      }
+
+      /* Technique active (visible seulement en mode Combat) */
+      .technique-row {
+        margin-top: 4px;
+        font-size: 9px;
+        color: rgba(100, 181, 246, 0.9);
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 190px;
+      }
+
+      /* Niveau badge sur portrait */
+      .niveau-badge {
+        position: absolute;
+        bottom: -4px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: linear-gradient(90deg, #c9a84c, #f0d080);
+        color: #0d0d1a;
+        font-family: "Cinzel", serif;
+        font-size: 9px;
+        font-weight: 900;
+        padding: 1px 7px;
+        border-radius: 2px;
+        letter-spacing: 1px;
+        white-space: nowrap;
+        z-index: 3;
+      }
+
+      /* ── Panel stats ── */
+      .stats-panel {
+        position: relative;
+        margin-left: -6px;
+        padding: 8px 14px 10px 18px;
+        min-width: 210px;
+        background: linear-gradient(
+          135deg,
+          rgba(10, 10, 20, 0.92) 0%,
+          rgba(15, 15, 30, 0.88) 100%
+        );
+        clip-path: polygon(12px 0%, 100% 0%, 100% 100%, 0% 100%, 0% 12px);
+        border-top: 1px solid rgba(201, 168, 76, 0.4);
+        border-right: 1px solid rgba(201, 168, 76, 0.2);
+      }
+      .stats-panel::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        background: linear-gradient(
+          180deg,
+          rgba(46, 204, 113, 0.04) 0%,
+          transparent 60%
+        );
+        pointer-events: none;
+      }
+
+      /* Nom du personnage */
+      .char-name {
+        font-family: "Cinzel", serif;
+        font-size: 12px;
+        font-weight: 600;
+        color: #f0d080;
+        letter-spacing: 2px;
+        text-transform: uppercase;
+        margin-bottom: 7px;
+        text-shadow: 0 0 10px rgba(201, 168, 76, 0.5);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 190px;
+      }
+
+      /* Barres */
+      .bars {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .bar-row {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .bar-icon {
+        font-size: 11px;
+        width: 14px;
+        text-align: center;
+        flex-shrink: 0;
+      }
+      .bar-track {
+        flex: 1;
+        height: 8px;
+        background: rgba(255, 255, 255, 0.07);
+        border-radius: 0px;
+        overflow: visible;
+        position: relative;
+        clip-path: polygon(4px 0%, 100% 0%, calc(100% - 4px) 100%, 0% 100%);
+      }
+      .bar-fill {
+        height: 100%;
+        border-radius: 0px;
+        transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        clip-path: polygon(4px 0%, 100% 0%, calc(100% - 4px) 100%, 0% 100%);
+      }
+      .bar-fill::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 40%;
+        background: rgba(255, 255, 255, 0.18);
+        border-radius: 0;
+      }
+      /* Segments sur la barre */
+      .bar-track::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(
+          90deg,
+          transparent 0px,
+          transparent 19px,
+          rgba(0, 0, 0, 0.3) 19px,
+          rgba(0, 0, 0, 0.3) 20px
+        );
+        z-index: 2;
+        pointer-events: none;
+      }
+
+      .bar-hp-fill {
+        background: linear-gradient(90deg, #8b0000, #e74c3c, #ff6b6b);
+      }
+      .bar-mana-fill {
+        background: linear-gradient(90deg, #003380, #2196f3, #64b5f6);
+      }
+      .bar-faim-fill {
+        background: linear-gradient(90deg, #6d4c00, #d4a017, #ffd95a);
+      }
+      .bar-stamina-fill {
+        background: linear-gradient(90deg, #1b5e20, #43a047, #81c784);
+      }
+      .bar-xp-fill {
+        background: linear-gradient(90deg, #7a3000, #f39c12, #ffd166);
+      }
+
+      .bar-val {
+        font-family: "Rajdhani", sans-serif;
+        font-size: 10px;
+        font-weight: 600;
+        color: rgba(255, 255, 255, 0.7);
+        width: 52px;
+        text-align: right;
+        white-space: nowrap;
+        flex-shrink: 0;
+        letter-spacing: 0.5px;
+      }
+
+      /* Coins décoratifs */
+      .corner-tl {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 8px;
+        height: 8px;
+        border-top: 1px solid rgba(201, 168, 76, 0.6);
+        border-left: 1px solid rgba(201, 168, 76, 0.6);
+      }
+      .corner-br {
+        position: absolute;
+        bottom: 0;
+        right: 0;
+        width: 8px;
+        height: 8px;
+        border-bottom: 1px solid rgba(201, 168, 76, 0.6);
+        border-right: 1px solid rgba(201, 168, 76, 0.6);
+      }
+
+      /* Ligne XP séparée avec style différent */
+      .xp-row {
+        margin-top: 2px;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      .xp-label {
+        font-family: "Cinzel", serif;
+        font-size: 8px;
+        letter-spacing: 2px;
+        color: rgba(201, 168, 76, 0.6);
+        width: 14px;
+        text-align: center;
+      }
+      .xp-track {
+        flex: 1;
+        height: 4px;
+        background: rgba(255, 255, 255, 0.06);
+        position: relative;
+      }
+      .xp-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #d35400, #f39c12, #ffd166);
+        transition: width 0.5s ease;
+        position: relative;
+      }
+      .xp-fill::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 50%;
+        background: rgba(255, 255, 255, 0.2);
+      }
+      .xp-val {
+        font-size: 9px;
+        color: rgba(201, 168, 76, 0.7);
+        width: 52px;
+        text-align: right;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      /* Animation pulse quand HP bas */
+      @keyframes pulse-red {
+        0%,
+        100% {
+          box-shadow: 0 0 0 0 rgba(231, 76, 60, 0);
+        }
+        50% {
+          box-shadow: 0 0 8px 2px rgba(231, 76, 60, 0.4);
+        }
+      }
+      .bar-fill.low {
+        animation: pulse-red 1.2s ease-in-out infinite;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="text/babel">
+      const { useState, useEffect } = React;
+
+      // Styles Attaque reconstruits (voir Server/systems/jobs.lua → SORTS_PAR_MAGIE).
+      const ICONS_STYLE = { Poing: "👊", Pied: "🦵", TCG: "🥋" };
+
+      // Un slot de la barre d'attaque : affiche l'icône du style équipé et,
+      // pendant les 600ms qui suivent une utilisation (voir Client/systems/
+      // combat.lua → "SlotCooldown"), un voile qui se rétracte du bas vers
+      // le haut — durée alignée sur le VRAI cooldown partagé (attaque_cooldown),
+      // pas une valeur par technique inventée (aucun cooldown différencié
+      // n'existe côté serveur pour l'instant).
+      function AtkSlot({ num, sort, active, cooldown }) {
+        const ref = React.useRef(null);
+        useEffect(() => {
+          if (!cooldown || !ref.current) return;
+          const el = ref.current;
+          el.style.transition = "none";
+          el.style.transform = "scaleY(1)";
+          // Force un reflow pour que la transition ci-dessous reparte de 1
+          // eslint-disable-next-line no-unused-expressions
+          el.offsetHeight;
+          el.style.transition = `transform ${cooldown.duration}ms linear`;
+          el.style.transform = "scaleY(0)";
+        }, [cooldown]);
+
+        return (
+          <div
+            className={
+              "atk-slot" + (sort ? "" : " empty") + (active ? " active" : "")
+            }
+          >
+            <span className="atk-num">{num}</span>
+            {sort ? ICONS_STYLE[sort.style] || "🎯" : ""}
+            {cooldown && <div className="atk-cd" ref={ref} />}
+          </div>
+        );
+      }
+
+      function HUD() {
+        const [stats, setStats] = useState({
+          nom: "...",
+          genre: "Homme",
+          hp: 200,
+          hp_max: 200,
+          mana: 100,
+          mana_max: 100,
+          niveau: 1,
+          xp: 0,
+          xp_max: 100,
+          faim: 100,
+          faim_max: 100,
+          stamina: 100,
+          stamina_max: 100,
+        });
+        const [modeCombat, setModeCombat] = useState(false);
+        const [techniqueActif, setTechniqueActif] = useState(null);
+        const [slots, setSlots] = useState({});
+        const [cooldown, setCooldown] = useState(null);
+
+        useEffect(() => {
+          // Signale au Lua que le HTML est prêt
+          Events.Call("UIReady");
+
+          // UpdateHUD : hp, hp_max, mana, mana_max, niveau, xp, xp_max
+          Events.Subscribe(
+            "UpdateHUD",
+            (hp, hp_max, mana, mana_max, niveau, xp, xp_max) => {
+              setStats((prev) => ({
+                ...prev,
+                hp,
+                hp_max,
+                mana,
+                mana_max,
+                niveau,
+                xp,
+                xp_max,
+              }));
+            },
+          );
+
+          // UpdateHUDNom : met à jour le nom et le genre séparément
+          Events.Subscribe("UpdateHUDNom", (nom, genre) => {
+            setStats((prev) => ({ ...prev, nom, genre }));
+          });
+
+          // UpdateSurvie : faim, stamina, stamina_max (envoyées par
+          // Server/systems/survie.lua toutes les 2s + à chaque changement admin ;
+          // stamina_max varie selon le bonus de l'arbre Endurance, voir
+          // Server/systems/survie.lua → GetStaminaMax)
+          Events.Subscribe("UpdateSurvie", (faim, stamina, stamina_max) => {
+            setStats((prev) => ({
+              ...prev,
+              faim,
+              stamina,
+              stamina_max: stamina_max ?? prev.stamina_max,
+            }));
+          });
+
+          // UpdateModeCombat : "Mains" (false) ou "Combat" (true), choisi
+          // via la roulette (clic droit)
+          Events.Subscribe("UpdateModeCombat", (actif) => {
+            setModeCombat(!!actif);
+            if (!actif) setTechniqueActif(null);
+          });
+
+          // UpdateSortActif : technique actuellement sélectionnée (envoyé
+          // sans argument pour effacer, quand aucune technique n'est active)
+          Events.Subscribe("UpdateSortActif", (nom, mana) => {
+            if (nom === undefined || nom === null) {
+              setTechniqueActif(null);
+            } else {
+              setTechniqueActif({ nom, mana });
+            }
+          });
+
+          // UpdateSlots : état des slots 1-6 (Client/systems/journal.lua),
+          // relayé ici pour la barre d'attaque visible en mode Combat.
+          Events.Subscribe("UpdateSlots", (slotsData) => {
+            const s = {};
+            Object.entries(slotsData || {}).forEach(([k, v]) => {
+              s[Number(k)] = v;
+            });
+            setSlots(s);
+          });
+
+          // SlotCooldown : une technique vient d'être utilisée (clic gauche,
+          // Client/systems/combat.lua) — anime un voile de rétraction sur le
+          // slot correspondant pendant "duration" ms.
+          Events.Subscribe("SlotCooldown", (nom, style, duration) => {
+            setCooldown({
+              id: Date.now() + Math.random(),
+              nom,
+              style,
+              duration,
+            });
+          });
+        }, []);
+
+        const pct = (val, max) => {
+          if (!max || max <= 0) return "0%";
+          return Math.min(100, Math.max(0, (val / max) * 100)).toFixed(1) + "%";
+        };
+
+        const hpLow = stats.hp / stats.hp_max < 0.25;
+        const avatar = stats.genre === "Femme" ? "👩" : "👨";
+
+        return (
+          <React.Fragment>
+            <div className="hud">
+              {/* Portrait */}
+              <div className="portrait-wrap">
+                <div className="portrait-border" />
+                <div className="portrait-hex">
+                  <span className="portrait-emoji">{avatar}</span>
+                </div>
+                <div className="niveau-badge">LV {stats.niveau}</div>
+              </div>
+
+              {/* Panel */}
+              <div className="stats-panel">
+                <div className="corner-tl" />
+                <div className="corner-br" />
+
+                <div className="char-name">{stats.nom}</div>
+
+                <div
+                  className={"mode-badge " + (modeCombat ? "combat" : "mains")}
+                >
+                  {modeCombat ? "⚔ Combat" : "🤚 Mains"}
+                </div>
+
+                <div className="bars">
+                  {/* HP */}
+                  <div className="bar-row">
+                    <span className="bar-icon">❤</span>
+                    <div className="bar-track">
+                      <div
+                        className={
+                          "bar-fill bar-hp-fill" + (hpLow ? " low" : "")
+                        }
+                        style={{ width: pct(stats.hp, stats.hp_max) }}
+                      />
+                    </div>
+                    <span className="bar-val">
+                      {stats.hp}/{stats.hp_max}
+                    </span>
+                  </div>
+
+                  {/* Mana */}
+                  <div className="bar-row">
+                    <span className="bar-icon">✦</span>
+                    <div className="bar-track">
+                      <div
+                        className="bar-fill bar-mana-fill"
+                        style={{ width: pct(stats.mana, stats.mana_max) }}
+                      />
+                    </div>
+                    <span className="bar-val">
+                      {stats.mana}/{stats.mana_max}
+                    </span>
+                  </div>
+
+                  {/* Stamina */}
+                  <div className="bar-row">
+                    <span className="bar-icon">🏃</span>
+                    <div className="bar-track">
+                      <div
+                        className={
+                          "bar-fill bar-stamina-fill" +
+                          (stats.stamina / stats.stamina_max < 0.2
+                            ? " low"
+                            : "")
+                        }
+                        style={{ width: pct(stats.stamina, stats.stamina_max) }}
+                      />
+                    </div>
+                    <span className="bar-val">
+                      {stats.stamina}/{stats.stamina_max}
+                    </span>
+                  </div>
+
+                  {/* Faim */}
+                  <div className="bar-row">
+                    <span className="bar-icon">🍗</span>
+                    <div className="bar-track">
+                      <div
+                        className={
+                          "bar-fill bar-faim-fill" +
+                          (stats.faim / stats.faim_max < 0.2 ? " low" : "")
+                        }
+                        style={{ width: pct(stats.faim, stats.faim_max) }}
+                      />
+                    </div>
+                    <span className="bar-val">
+                      {stats.faim}/{stats.faim_max}
+                    </span>
+                  </div>
+                </div>
+
+                {/* XP — ligne fine en dessous */}
+                <div className="xp-row">
+                  <span className="xp-label">XP</span>
+                  <div className="xp-track">
+                    <div
+                      className="xp-fill"
+                      style={{ width: pct(stats.xp, stats.xp_max) }}
+                    />
+                  </div>
+                  <span className="xp-val">
+                    {stats.xp}/{stats.xp_max}
+                  </span>
+                </div>
+
+                {modeCombat && techniqueActif && (
+                  <div className="technique-row">
+                    🎯 {techniqueActif.nom} · ⚡ {techniqueActif.mana}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Barre d'attaque : slots 1-6 équipés (touche B), visible
+              uniquement en mode Combat — voir images 6-7 de la refonte. */}
+            {modeCombat && (
+              <div className="attack-bar">
+                {[1, 2, 3, 4, 5, 6].map((n) => {
+                  const sort = slots[n];
+                  const isActive = !!(
+                    techniqueActif &&
+                    sort &&
+                    sort.nom === techniqueActif.nom
+                  );
+                  const slotCooldown =
+                    cooldown &&
+                    sort &&
+                    cooldown.nom === sort.nom &&
+                    cooldown.style === sort.style
+                      ? cooldown
+                      : null;
+                  return (
+                    <AtkSlot
+                      key={n}
+                      num={n}
+                      sort={sort}
+                      active={isActive}
+                      cooldown={slotCooldown}
+                    />
+                  );
+                })}
+              </div>
+            )}
+          </React.Fragment>
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById("root")).render(<HUD />);
+    </script>
+  </body>
+</html>

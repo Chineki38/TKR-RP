@@ -1,0 +1,725 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;900&family=Crimson+Pro:ital,wght@0,300;0,400;1,300&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --gold: #c9a84c;
+        --gold-light: #f0d080;
+        --gold-dim: rgba(201, 168, 76, 0.3);
+        --green: #2ecc71;
+        --green-dim: rgba(46, 204, 113, 0.15);
+        --bg-deep: #050508;
+        --bg-panel: rgba(8, 8, 14, 0.96);
+        --border: rgba(201, 168, 76, 0.2);
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        background: var(--bg-deep);
+        font-family: "Crimson Pro", Georgia, serif;
+        color: white;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .bg-layer {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        background:
+          radial-gradient(
+            ellipse 80% 60% at 50% 110%,
+            rgba(46, 204, 113, 0.05) 0%,
+            transparent 70%
+          ),
+          radial-gradient(
+            ellipse 50% 40% at 15% 50%,
+            rgba(201, 168, 76, 0.06) 0%,
+            transparent 60%
+          ),
+          radial-gradient(
+            ellipse 50% 40% at 85% 50%,
+            rgba(201, 168, 76, 0.06) 0%,
+            transparent 60%
+          );
+      }
+      .bg-grid {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        background-image:
+          linear-gradient(rgba(201, 168, 76, 0.04) 1px, transparent 1px),
+          linear-gradient(90deg, rgba(201, 168, 76, 0.04) 1px, transparent 1px);
+        background-size: 60px 60px;
+        mask-image: radial-gradient(
+          ellipse 90% 90% at 50% 50%,
+          black 20%,
+          transparent 100%
+        );
+      }
+      .clover-bg {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 580px;
+        opacity: 0.018;
+        z-index: 0;
+        user-select: none;
+        pointer-events: none;
+        animation: clover-pulse 7s ease-in-out infinite;
+      }
+      @keyframes clover-pulse {
+        0%,
+        100% {
+          opacity: 0.018;
+          transform: translate(-50%, -50%) scale(1);
+        }
+        50% {
+          opacity: 0.028;
+          transform: translate(-50%, -50%) scale(1.04);
+        }
+      }
+      .particles {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+      }
+      .particle {
+        position: absolute;
+        border-radius: 50%;
+        opacity: 0;
+        animation: float-p linear infinite;
+      }
+      @keyframes float-p {
+        0% {
+          transform: translateY(100vh);
+          opacity: 0;
+        }
+        8% {
+          opacity: 0.7;
+        }
+        92% {
+          opacity: 0.2;
+        }
+        100% {
+          transform: translateY(-8vh) translateX(20px);
+          opacity: 0;
+        }
+      }
+      .screen {
+        position: relative;
+        z-index: 1;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        animation: screen-in 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+      @keyframes screen-in {
+        from {
+          opacity: 0;
+          transform: translateY(18px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .header {
+        text-align: center;
+        padding: 32px 0 20px;
+        animation: fade-down 0.45s ease both 0.08s;
+      }
+      @keyframes fade-down {
+        from {
+          opacity: 0;
+          transform: translateY(-10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .eyebrow {
+        font-family: "Cinzel", serif;
+        font-size: 10px;
+        letter-spacing: 6px;
+        color: var(--gold);
+        opacity: 0.65;
+        text-transform: uppercase;
+        margin-bottom: 7px;
+      }
+      .title {
+        font-family: "Cinzel", serif;
+        font-size: 26px;
+        font-weight: 900;
+        letter-spacing: 4px;
+        text-transform: uppercase;
+        text-shadow: 0 0 40px rgba(201, 168, 76, 0.25);
+      }
+      .title span {
+        color: var(--gold);
+      }
+      .divider {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        justify-content: center;
+        margin-top: 12px;
+      }
+      .div-line {
+        width: 70px;
+        height: 1px;
+      }
+      .div-line.l {
+        background: linear-gradient(90deg, transparent, var(--gold));
+      }
+      .div-line.r {
+        background: linear-gradient(90deg, var(--gold), transparent);
+      }
+      .div-gem {
+        width: 5px;
+        height: 5px;
+        background: var(--gold);
+        transform: rotate(45deg);
+      }
+      .char-area {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
+        max-width: 980px;
+        padding: 0 20px;
+        overflow: hidden;
+      }
+      .slots-label {
+        font-family: "Cinzel", serif;
+        font-size: 9px;
+        letter-spacing: 5px;
+        color: rgba(255, 255, 255, 0.25);
+        text-transform: uppercase;
+        margin-bottom: 14px;
+        animation: fade-down 0.45s ease both 0.18s;
+      }
+      .slots-grid {
+        display: flex;
+        gap: 14px;
+        width: 100%;
+        justify-content: center;
+        animation: fade-down 0.45s ease both 0.23s;
+      }
+      .slot {
+        flex: 1;
+        max-width: 290px;
+        background: var(--bg-panel);
+        border: 1px solid var(--border);
+        border-radius: 4px;
+        cursor: pointer;
+        position: relative;
+        overflow: hidden;
+        transition:
+          border-color 0.3s,
+          transform 0.28s,
+          box-shadow 0.3s;
+        min-height: 320px;
+      }
+      .slot-accent {
+        height: 2px;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          var(--gold),
+          transparent
+        );
+        opacity: 0;
+        transition: opacity 0.3s;
+      }
+      .slot:hover .slot-accent,
+      .slot.selected .slot-accent {
+        opacity: 1;
+      }
+      .slot:hover {
+        border-color: rgba(201, 168, 76, 0.45);
+        transform: translateY(-5px);
+        box-shadow:
+          0 14px 40px rgba(0, 0, 0, 0.65),
+          0 0 25px rgba(201, 168, 76, 0.07);
+      }
+      .slot.selected {
+        border-color: var(--gold);
+        box-shadow:
+          0 0 0 1px var(--gold),
+          0 14px 50px rgba(0, 0, 0, 0.7),
+          0 0 35px rgba(201, 168, 76, 0.13);
+        transform: translateY(-5px);
+      }
+      .slot-check {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        width: 20px;
+        height: 20px;
+        background: var(--gold);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        color: #050508;
+        font-weight: bold;
+        opacity: 0;
+        transform: scale(0.4);
+        transition:
+          opacity 0.2s,
+          transform 0.2s;
+      }
+      .slot.selected .slot-check {
+        opacity: 1;
+        transform: scale(1);
+      }
+      .slot-inner {
+        padding: 18px 20px;
+      }
+      .slot-num {
+        font-family: "Cinzel", serif;
+        font-size: 9px;
+        letter-spacing: 3px;
+        color: rgba(255, 255, 255, 0.18);
+        margin-bottom: 14px;
+      }
+      .empty-body {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        height: 240px;
+        gap: 14px;
+      }
+      .empty-icon {
+        width: 58px;
+        height: 58px;
+        border: 1px dashed rgba(255, 255, 255, 0.1);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+        color: rgba(255, 255, 255, 0.25);
+        transition:
+          border-color 0.3s,
+          color 0.3s;
+      }
+      .slot:hover .empty-icon {
+        border-color: rgba(201, 168, 76, 0.4);
+        color: rgba(201, 168, 76, 0.6);
+      }
+      .empty-label {
+        font-family: "Cinzel", serif;
+        font-size: 10px;
+        letter-spacing: 3px;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.2);
+        transition: color 0.3s;
+      }
+      .slot:hover .empty-label {
+        color: rgba(201, 168, 76, 0.55);
+      }
+      .empty-hint {
+        font-size: 11px;
+        color: rgba(255, 255, 255, 0.15);
+        font-style: italic;
+      }
+      .slot:hover .empty-hint {
+        color: rgba(201, 168, 76, 0.35);
+      }
+      .avatar {
+        width: 66px;
+        height: 66px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid var(--border);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 30px;
+        margin-bottom: 12px;
+        transition: border-color 0.3s;
+      }
+      .slot.selected .avatar {
+        border-color: var(--gold);
+      }
+      .char-name {
+        font-family: "Cinzel", serif;
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 1px;
+        color: white;
+        margin-bottom: 3px;
+      }
+      .char-info {
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.38);
+        font-style: italic;
+        margin-bottom: 14px;
+      }
+      .char-stats {
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+      .stat-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .stat-lbl {
+        font-family: "Cinzel", serif;
+        font-size: 8px;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: rgba(255, 255, 255, 0.35);
+        width: 38px;
+      }
+      .bar-bg {
+        flex: 1;
+        height: 3px;
+        background: rgba(255, 255, 255, 0.07);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+      .bar-fill {
+        height: 100%;
+        border-radius: 2px;
+        transition: width 0.5s ease;
+      }
+      .bar-hp {
+        background: linear-gradient(90deg, #c0392b, #e74c3c);
+      }
+      .bar-mana {
+        background: linear-gradient(90deg, #1565c0, #2196f3);
+      }
+      .bar-xp {
+        background: linear-gradient(90deg, #d35400, #f39c12);
+      }
+      .stat-val {
+        font-size: 9px;
+        color: rgba(255, 255, 255, 0.4);
+        width: 38px;
+        text-align: right;
+      }
+      .niveau-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: var(--green-dim);
+        border: 1px solid rgba(46, 204, 113, 0.28);
+        border-radius: 3px;
+        padding: 3px 8px;
+        font-family: "Cinzel", serif;
+        font-size: 9px;
+        color: var(--green);
+        letter-spacing: 1px;
+        margin-top: 12px;
+      }
+      .actions {
+        padding: 18px 0 26px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        animation: fade-up 0.45s ease both 0.32s;
+      }
+      @keyframes fade-up {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .btn-main {
+        font-family: "Cinzel", serif;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: 4px;
+        text-transform: uppercase;
+        color: #050508;
+        background: linear-gradient(135deg, var(--gold-light), var(--gold));
+        border: none;
+        border-radius: 3px;
+        padding: 13px 44px;
+        cursor: pointer;
+        box-shadow: 0 4px 20px rgba(201, 168, 76, 0.28);
+        position: relative;
+        overflow: hidden;
+        transition:
+          opacity 0.2s,
+          transform 0.2s,
+          box-shadow 0.2s;
+      }
+      .btn-main::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: -100%;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          rgba(255, 255, 255, 0.22),
+          transparent
+        );
+        transition: left 0.4s;
+      }
+      .btn-main:hover::after {
+        left: 100%;
+      }
+      .btn-main:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 28px rgba(201, 168, 76, 0.38);
+      }
+      .btn-main:disabled {
+        opacity: 0.25;
+        cursor: not-allowed;
+        transform: none;
+        box-shadow: none;
+      }
+      .hint {
+        font-size: 11px;
+        color: rgba(255, 255, 255, 0.16);
+        letter-spacing: 1px;
+        font-style: italic;
+      }
+      .footer {
+        padding-bottom: 14px;
+        font-family: "Cinzel", serif;
+        font-size: 8px;
+        letter-spacing: 4px;
+        color: rgba(255, 255, 255, 0.09);
+        text-transform: uppercase;
+        animation: fade-up 0.45s ease both 0.38s;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="text/babel">
+      const { useState, useEffect } = React;
+
+      const PARTICLES = Array.from({ length: 16 }, (_, i) => ({
+        id: i,
+        left: Math.random() * 100,
+        delay: Math.random() * 12,
+        duration: 9 + Math.random() * 10,
+        size: Math.random() > 0.5 ? 3 : 2,
+        color:
+          Math.random() > 0.5 ? "rgba(201,168,76,0.7)" : "rgba(46,204,113,0.5)",
+      }));
+
+      // Vérifie si un slot contient vraiment un personnage
+      function isFilled(slot) {
+        return (
+          slot !== null &&
+          slot !== undefined &&
+          typeof slot === "object" &&
+          typeof slot.nom === "string"
+        );
+      }
+
+      function Slot({ data, index, selected, onSelect }) {
+        const filled = isFilled(data);
+        return (
+          <div
+            className={"slot" + (selected ? " selected" : "")}
+            onClick={() => onSelect(index)}
+          >
+            <div className="slot-accent" />
+            <div className="slot-check">✓</div>
+            <div className="slot-inner">
+              <div className="slot-num">
+                EMPLACEMENT {String(index + 1).padStart(2, "0")}
+              </div>
+              {!filled ? (
+                <div className="empty-body">
+                  <div className="empty-icon">＋</div>
+                  <div className="empty-label">Vide</div>
+                  <div className="empty-hint">Cliquer pour créer</div>
+                </div>
+              ) : (
+                <>
+                  <div className="avatar">
+                    {data.genre === "Femme" ? "👩" : "👨"}
+                  </div>
+                  <div className="char-name">{data.nom}</div>
+                  <div className="char-info">
+                    {data.genre} · {data.taille} cm
+                  </div>
+                  <div className="char-stats">
+                    {[
+                      {
+                        lbl: "HP",
+                        val: data.hp,
+                        max: data.hp_max,
+                        cls: "bar-hp",
+                      },
+                      {
+                        lbl: "ADR",
+                        val: data.mana,
+                        max: data.mana_max,
+                        cls: "bar-mana",
+                      },
+                      {
+                        lbl: "XP",
+                        val: data.xp,
+                        max: data.xp_max,
+                        cls: "bar-xp",
+                      },
+                    ].map((s) => (
+                      <div className="stat-row" key={s.lbl}>
+                        <span className="stat-lbl">{s.lbl}</span>
+                        <div className="bar-bg">
+                          <div
+                            className={"bar-fill " + s.cls}
+                            style={{
+                              width: Math.min(100, (s.val / s.max) * 100) + "%",
+                            }}
+                          />
+                        </div>
+                        <span className="stat-val">
+                          {s.val}/{s.max}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="niveau-badge">⭐ Niveau {data.niveau}</div>
+                </>
+              )}
+            </div>
+          </div>
+        );
+      }
+
+      function App() {
+        const [slots, setSlots] = useState([null, null, null]);
+        const [selected, setSelected] = useState(0);
+
+        useEffect(() => {
+          // Signale au Lua que React est monté et prêt à recevoir les données
+          Events.Call("UIReady");
+
+          // Reçoit 3 arguments séparés : slot1, slot2, slot3
+          Events.Subscribe("SetSelectionData", (slot1, slot2, slot3) => {
+            console.log("[SELECTION] Données reçues :");
+            console.log("  slot1 =", JSON.stringify(slot1));
+            console.log("  slot2 =", JSON.stringify(slot2));
+            console.log("  slot3 =", JSON.stringify(slot3));
+
+            const s = [
+              isFilled(slot1) ? slot1 : null,
+              isFilled(slot2) ? slot2 : null,
+              isFilled(slot3) ? slot3 : null,
+            ];
+            setSlots(s);
+
+            // Auto-sélectionne le premier slot rempli, sinon le slot 0
+            const firstFilled = s.findIndex((slot) => isFilled(slot));
+            setSelected(firstFilled !== -1 ? firstFilled : 0);
+          });
+        }, []);
+
+        const selectedData = slots[selected];
+        const selectedFilled = isFilled(selectedData);
+
+        const handleAction = () => {
+          if (selectedFilled) {
+            // Index 1-based pour Lua
+            Events.Call("SelectionPlay", selected + 1);
+          } else {
+            Events.Call("SelectionCreateNew");
+          }
+        };
+
+        return (
+          <div className="screen">
+            <div className="bg-layer" />
+            <div className="bg-grid" />
+            <div className="clover-bg">⛓️</div>
+            <div className="particles">
+              {PARTICLES.map((p) => (
+                <div
+                  key={p.id}
+                  className="particle"
+                  style={{
+                    left: p.left + "%",
+                    width: p.size + "px",
+                    height: p.size + "px",
+                    background: p.color,
+                    animationDelay: p.delay + "s",
+                    animationDuration: p.duration + "s",
+                  }}
+                />
+              ))}
+            </div>
+            <div className="header">
+              <div className="eyebrow">Tokyo Manji Gang</div>
+              <div className="title">
+                Tokyo Revengers <span>RP</span>
+              </div>
+              <div className="divider">
+                <div className="div-line l" />
+                <div className="div-gem" />
+                <div className="div-line r" />
+              </div>
+            </div>
+            <div className="char-area">
+              <div className="slots-label">Sélection du Personnage</div>
+              <div className="slots-grid">
+                {slots.map((data, i) => (
+                  <Slot
+                    key={i}
+                    data={data}
+                    index={i}
+                    selected={selected === i}
+                    onSelect={setSelected}
+                  />
+                ))}
+              </div>
+            </div>
+            <div className="actions">
+              <button className="btn-main" onClick={handleAction}>
+                {selectedFilled
+                  ? "⚔ Rejoindre l'aventure"
+                  : "✦ Créer un personnage"}
+              </button>
+              <div className="hint">
+                F6 · F7 pour rouvrir — cliquez un emplacement pour le
+                sélectionner
+              </div>
+            </div>
+            <div className="footer">
+              Tokyo Revengers RP · v0.1.0 · ChinekiNotaru
+            </div>
+          </div>
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+    </script>
+  </body>
+</html>

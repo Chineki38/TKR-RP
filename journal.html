@@ -1,0 +1,1130 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Oswald:wght@300;400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        --yellow: #f0b429;
+        --yellow-light: #ffd166;
+        --yellow-dim: rgba(240, 180, 41, 0.16);
+        --yellow-glow: rgba(240, 180, 41, 0.45);
+        --black: #060607;
+        --bg-deep: #08090b;
+        --bg-panel: rgba(8, 9, 11, 0.98);
+        --border: rgba(240, 180, 41, 0.25);
+        --grey: rgba(255, 255, 255, 0.35);
+        --green: #2ecc71;
+      }
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        background: transparent;
+        font-family: "Oswald", sans-serif;
+        color: #eee;
+        width: 100vw;
+        height: 100vh;
+        overflow: hidden;
+      }
+      #particles {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+      }
+
+      /* ── Petite fenêtre flottante (pas plein écran) — voir référence
+         "Menu de Combat" : overlay assombri + panneau centré de taille
+         fixe, comme l'admin/creation/selection existants du projet. ── */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.65);
+        backdrop-filter: blur(3px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1;
+        animation: fade-in 0.2s ease;
+      }
+      @keyframes fade-in {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+      .panel {
+        width: 960px;
+        height: 580px;
+        background: var(--bg-panel);
+        border: 1px solid var(--border);
+        border-radius: 6px;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        position: relative;
+        box-shadow:
+          0 30px 90px rgba(0, 0, 0, 0.8),
+          0 0 60px var(--yellow-glow);
+        animation: slide-up 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+      }
+      @keyframes slide-up {
+        from {
+          opacity: 0;
+          transform: translateY(20px) scale(0.98);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+      .panel::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background: repeating-linear-gradient(
+          115deg,
+          rgba(255, 255, 255, 0.012) 0px,
+          rgba(255, 255, 255, 0.012) 1px,
+          transparent 1px,
+          transparent 3px
+        );
+        mix-blend-mode: overlay;
+      }
+      .panel-accent {
+        height: 3px;
+        flex-shrink: 0;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          var(--yellow),
+          var(--yellow-light),
+          var(--yellow),
+          transparent
+        );
+        background-size: 200% 100%;
+        animation: accent-sweep 3s linear infinite;
+      }
+      @keyframes accent-sweep {
+        from {
+          background-position: 0% 0;
+        }
+        to {
+          background-position: -200% 0;
+        }
+      }
+
+      /* Rangée d'onglets : plate, alignée à gauche, X à droite — pas de
+         logo centré ici (contrairement à F4), fidèle à la référence. */
+      .tabs-row {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        padding: 4px 10px 4px 18px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        flex-shrink: 0;
+      }
+      .navtab {
+        font-family: "Oswald", sans-serif;
+        font-size: 13px;
+        letter-spacing: 0.5px;
+        color: rgba(255, 255, 255, 0.4);
+        background: none;
+        border: none;
+        padding: 12px 14px;
+        cursor: pointer;
+        position: relative;
+        transition: color 0.15s;
+      }
+      .navtab:hover {
+        color: rgba(255, 255, 255, 0.75);
+      }
+      .navtab.active {
+        color: #fff;
+      }
+      .navtab.active::after {
+        content: "";
+        position: absolute;
+        left: 10px;
+        right: 10px;
+        bottom: 0;
+        height: 2px;
+        background: var(--yellow);
+        box-shadow: 0 0 8px var(--yellow-glow);
+      }
+      .tabs-spacer {
+        flex: 1;
+      }
+      .btn-close {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        color: rgba(255, 255, 255, 0.5);
+        border-radius: 3px;
+        width: 28px;
+        height: 28px;
+        cursor: pointer;
+        font-size: 13px;
+        transition: all 0.15s;
+        flex-shrink: 0;
+      }
+      .btn-close:hover {
+        border-color: var(--yellow);
+        color: var(--yellow-light);
+        background: var(--yellow-dim);
+      }
+
+      /* Barre d'outils (logo + filtres) sous les onglets */
+      .toolbar-row {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        padding: 12px 18px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+        flex-shrink: 0;
+      }
+      .combat-logo {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .combat-logo .mark {
+        font-size: 18px;
+        color: var(--yellow);
+      }
+      .combat-logo .txt {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 15px;
+        letter-spacing: 1.5px;
+        color: #fff;
+        line-height: 1.1;
+      }
+      .filter-check {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 11px;
+        color: rgba(255, 255, 255, 0.5);
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .filter-check input {
+        accent-color: var(--yellow);
+      }
+
+      .body {
+        flex: 1;
+        display: flex;
+        min-height: 0;
+      }
+
+      .empty-state {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        color: rgba(255, 255, 255, 0.25);
+      }
+      .empty-state .icon {
+        font-size: 40px;
+        opacity: 0.5;
+        filter: grayscale(1);
+      }
+      .empty-state .label {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 17px;
+        letter-spacing: 2px;
+        color: rgba(255, 255, 255, 0.35);
+      }
+      .empty-state .sub {
+        font-size: 11px;
+        color: rgba(255, 255, 255, 0.2);
+      }
+
+      .journal {
+        flex: 1;
+        display: flex;
+        min-height: 0;
+      }
+      .journal-left {
+        width: 60%;
+        overflow-y: auto;
+        padding: 14px 16px 16px;
+        border-right: 1px solid rgba(255, 255, 255, 0.06);
+      }
+
+      /* Groupe par style : titre + rangée horizontale d'icônes (au lieu
+         d'une grille) — fidèle à la référence "KATON / SUITON / RAITON". */
+      .style-group {
+        margin-bottom: 18px;
+      }
+      .style-group-title {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 13px;
+        letter-spacing: 1.5px;
+        color: var(--yellow-light);
+        margin-bottom: 8px;
+        text-transform: uppercase;
+      }
+      .style-group-title .g-icon {
+        font-size: 14px;
+      }
+      .icon-strip {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .jutsu-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        cursor: pointer;
+        position: relative;
+        transition: all 0.15s;
+        flex-shrink: 0;
+      }
+      .jutsu-icon:hover {
+        border-color: var(--yellow);
+        background: var(--yellow-dim);
+        transform: translateY(-2px);
+      }
+      .jutsu-icon.selected {
+        border-color: var(--yellow-light);
+        background: var(--yellow-dim);
+        box-shadow: 0 0 12px var(--yellow-glow);
+      }
+      .jutsu-icon.locked {
+        filter: grayscale(1) brightness(0.5);
+      }
+      .jutsu-icon.locked:hover {
+        border-color: rgba(255, 255, 255, 0.15);
+        background: rgba(255, 255, 255, 0.03);
+        transform: none;
+      }
+      .jutsu-icon .lock-badge {
+        position: absolute;
+        bottom: -2px;
+        right: -2px;
+        font-size: 9px;
+      }
+      .jutsu-icon .tier-badge {
+        position: absolute;
+        top: -3px;
+        left: -3px;
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 8px;
+        background: #0c0c0e;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        border-radius: 50%;
+        width: 13px;
+        height: 13px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: rgba(255, 255, 255, 0.5);
+      }
+      .jutsu-icon .equip-dot {
+        position: absolute;
+        top: -3px;
+        right: -3px;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--green);
+        box-shadow: 0 0 6px var(--green);
+      }
+
+      /* Mode minimaliste : icônes plus petites et serrées, groupes sans
+         sous-texte — juste pour parcourir vite. */
+      .journal-left.minimal .jutsu-icon {
+        width: 32px;
+        height: 32px;
+        font-size: 15px;
+      }
+      .journal-left.minimal .icon-strip {
+        gap: 5px;
+      }
+      .journal-left.minimal .style-group {
+        margin-bottom: 10px;
+      }
+
+      /* Détail panel (droite) */
+      .journal-right {
+        width: 40%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        min-height: 0;
+      }
+      .ring-placeholder {
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        border: 3px dashed rgba(255, 255, 255, 0.15);
+        animation: ring-spin 6s linear infinite;
+        margin-bottom: 16px;
+      }
+      @keyframes ring-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .detail-empty-label {
+        font-size: 12px;
+        color: rgba(255, 255, 255, 0.3);
+        text-align: center;
+      }
+
+      .detail-icon {
+        width: 76px;
+        height: 76px;
+        border-radius: 8px;
+        background: radial-gradient(
+          circle at 30% 30%,
+          var(--yellow-dim),
+          rgba(0, 0, 0, 0.4)
+        );
+        border: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 38px;
+        margin-bottom: 14px;
+        box-shadow: 0 0 24px var(--yellow-glow);
+      }
+      .detail-name {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 20px;
+        letter-spacing: 1px;
+        text-align: center;
+        color: #fff;
+      }
+      .detail-style {
+        text-align: center;
+        font-size: 11px;
+        letter-spacing: 1px;
+        color: rgba(255, 255, 255, 0.35);
+        margin-bottom: 14px;
+        text-transform: uppercase;
+      }
+      .detail-desc {
+        font-size: 12px;
+        line-height: 1.6;
+        color: rgba(255, 255, 255, 0.55);
+        text-align: center;
+        padding: 0 8px;
+        margin-bottom: 16px;
+      }
+      .detail-stats {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 16px;
+        width: 100%;
+      }
+      .stat-chip {
+        flex: 1;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 4px;
+        padding: 8px;
+        text-align: center;
+      }
+      .stat-chip .v {
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 18px;
+        color: var(--yellow-light);
+      }
+      .stat-chip .l {
+        font-size: 9px;
+        letter-spacing: 1px;
+        color: rgba(255, 255, 255, 0.3);
+        text-transform: uppercase;
+      }
+      .status-badge {
+        display: block;
+        text-align: center;
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 12px;
+        letter-spacing: 2px;
+        padding: 6px;
+        border-radius: 3px;
+        margin-bottom: 14px;
+        width: 100%;
+      }
+      .status-badge.unlocked {
+        background: rgba(46, 204, 113, 0.12);
+        border: 1px solid rgba(46, 204, 113, 0.35);
+        color: var(--green);
+      }
+      .status-badge.locked {
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: rgba(255, 255, 255, 0.35);
+      }
+      .assign-row {
+        display: flex;
+        gap: 6px;
+        justify-content: center;
+      }
+      .assign-btn {
+        width: 30px;
+        height: 30px;
+        border-radius: 4px;
+        border: 1px solid var(--border);
+        background: var(--yellow-dim);
+        color: var(--yellow-light);
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 13px;
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .assign-btn:hover {
+        background: var(--yellow);
+        color: #0c0c0e;
+        box-shadow: 0 0 10px var(--yellow-glow);
+      }
+      .assign-btn.filled {
+        background: var(--yellow);
+        color: #0c0c0e;
+      }
+
+      .slot-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 18px;
+        border-top: 1px solid rgba(255, 255, 255, 0.07);
+        flex-shrink: 0;
+      }
+      .slot-bar-label {
+        font-size: 9px;
+        letter-spacing: 1px;
+        color: rgba(255, 255, 255, 0.25);
+        margin-right: 4px;
+        white-space: nowrap;
+      }
+      .slot {
+        width: 40px;
+        height: 40px;
+        border-radius: 4px;
+        background: rgba(255, 255, 255, 0.03);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 17px;
+        position: relative;
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .slot.filled {
+        border-color: var(--yellow);
+        background: var(--yellow-dim);
+        box-shadow: 0 0 10px var(--yellow-glow);
+      }
+      .slot .num {
+        position: absolute;
+        top: 1px;
+        left: 3px;
+        font-family: "Bebas Neue", sans-serif;
+        font-size: 8px;
+        color: rgba(255, 255, 255, 0.4);
+      }
+      .slot .x {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: var(--yellow);
+        color: #0c0c0e;
+        font-size: 9px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transition: opacity 0.15s;
+      }
+      .slot:hover .x {
+        opacity: 1;
+      }
+
+      ::-webkit-scrollbar {
+        width: 6px;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: rgba(240, 180, 41, 0.3);
+        border-radius: 3px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="particles"></canvas>
+    <div id="root"></div>
+    <script type="text/babel">
+      const { useState, useEffect, useMemo } = React;
+
+      function useParticles() {
+        useEffect(() => {
+          const canvas = document.getElementById("particles");
+          const ctx = canvas.getContext("2d");
+          let w, h, particles, raf;
+          function resize() {
+            w = canvas.width = window.innerWidth;
+            h = canvas.height = window.innerHeight;
+          }
+          resize();
+          window.addEventListener("resize", resize);
+          function makeParticle() {
+            return {
+              x: Math.random() * w,
+              y: h + Math.random() * 40,
+              r: 0.6 + Math.random() * 1.8,
+              speed: 0.25 + Math.random() * 0.7,
+              drift: (Math.random() - 0.5) * 0.4,
+              alpha: 0.15 + Math.random() * 0.5,
+              flicker: Math.random() * Math.PI * 2,
+            };
+          }
+          particles = Array.from({ length: 40 }, makeParticle);
+          function tick() {
+            ctx.clearRect(0, 0, w, h);
+            particles.forEach((p) => {
+              p.y -= p.speed;
+              p.x += p.drift;
+              p.flicker += 0.05;
+              if (p.y < -10) Object.assign(p, makeParticle(), { y: h + 10 });
+              const a = p.alpha * (0.6 + 0.4 * Math.sin(p.flicker));
+              const grad = ctx.createRadialGradient(
+                p.x,
+                p.y,
+                0,
+                p.x,
+                p.y,
+                p.r * 4,
+              );
+              grad.addColorStop(0, `rgba(240,180,41,${a})`);
+              grad.addColorStop(1, "rgba(240,180,41,0)");
+              ctx.fillStyle = grad;
+              ctx.beginPath();
+              ctx.arc(p.x, p.y, p.r * 4, 0, Math.PI * 2);
+              ctx.fill();
+            });
+            raf = requestAnimationFrame(tick);
+          }
+          tick();
+          return () => {
+            cancelAnimationFrame(raf);
+            window.removeEventListener("resize", resize);
+          };
+        }, []);
+      }
+
+      function burst(x, y, color = "240,180,41") {
+        const canvas = document.getElementById("particles");
+        if (!canvas) return;
+        const ctx = canvas.getContext("2d");
+        const bits = Array.from({ length: 16 }, () => ({
+          x,
+          y,
+          vx: (Math.random() - 0.5) * 6,
+          vy: (Math.random() - 0.5) * 6 - 1,
+          life: 1,
+        }));
+        function step() {
+          ctx.save();
+          bits.forEach((b) => {
+            b.x += b.vx;
+            b.y += b.vy;
+            b.vy += 0.15;
+            b.life -= 0.03;
+            if (b.life <= 0) return;
+            ctx.fillStyle = `rgba(${color},${b.life})`;
+            ctx.beginPath();
+            ctx.arc(b.x, b.y, 2.2 * b.life, 0, Math.PI * 2);
+            ctx.fill();
+          });
+          ctx.restore();
+          if (bits.some((b) => b.life > 0)) requestAnimationFrame(step);
+        }
+        step();
+      }
+
+      // ─── Données statiques ────────────────────────────────────────────────
+      const ICONS_STYLE = {
+        Poings: "👊",
+        "Kick-Boxing": "🦵",
+        Catch: "🤼",
+        Batte: "⚾",
+        Chaine: "⛓️",
+        Tuyau: "🔧",
+        Casque: "⛑️",
+        Rue: "🥊",
+      };
+
+      // ⚠️ "Armes" (Casque/Catch/Batte/Tuyau/Chaine dans un onglet séparé) a
+      // été retiré à la demande explicite ("enlever tout ce qui est dans le
+      // menu arme") : ces styles restent débloquables normalement dans F4
+      // (catégorie Attaque), donc ils sont regroupés ici avec les autres
+      // styles réels sous "Arts de Combat" pour rester équipables — seule la
+      // catégorisation "Armes" séparée disparaît, pas les techniques.
+      const ARTS_REELS = [
+        "Poings",
+        "Kick-Boxing",
+        "Catch",
+        "Batte",
+        "Chaine",
+        "Tuyau",
+        "Casque",
+      ];
+      const ARTS_A_VENIR = [
+        { nom: "JJB", icon: "🥋" },
+        { nom: "Karaté", icon: "🥋" },
+        { nom: "MMA", icon: "🥊" },
+        { nom: "Taekwondo", icon: "🦶" },
+        { nom: "Capoeira", icon: "🤸" },
+        { nom: "Judo", icon: "🥋" },
+      ];
+
+      const TABS = [
+        { key: "rue", label: "Style Rue" },
+        { key: "arts", label: "Arts de Combat" },
+        { key: "clans", label: "Clans" },
+        { key: "eveils", label: "Éveils" },
+        { key: "autres", label: "Autres" },
+      ];
+
+      function getTiers(styleData) {
+        if (!styleData) return [];
+        const arr = Array.isArray(styleData)
+          ? styleData
+          : [1, 2, 3, 4]
+              .map((i) => styleData[i] ?? styleData[String(i)])
+              .filter(Boolean);
+        return arr.map((t, i) => ({ ...t, palier: i + 1 }));
+      }
+
+      function JutsuIcon({ jutsu, selected, onClick }) {
+        const handleClick = (e) => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          burst(
+            rect.left + rect.width / 2,
+            rect.top + rect.height / 2,
+            jutsu.locked ? "150,150,150" : "240,180,41",
+          );
+          onClick(jutsu);
+        };
+        return (
+          <div
+            className={
+              "jutsu-icon" +
+              (selected ? " selected" : "") +
+              (jutsu.locked ? " locked" : "")
+            }
+            onClick={handleClick}
+            title={jutsu.nom}
+          >
+            {jutsu.palier > 0 && (
+              <span className="tier-badge">{jutsu.palier}</span>
+            )}
+            {jutsu.icon}
+            {jutsu.equipped && <div className="equip-dot" title="Équipée" />}
+            {jutsu.locked && <span className="lock-badge">🔒</span>}
+          </div>
+        );
+      }
+
+      // styles: liste de noms de style (String) ou d'objets placeholder
+      // {nom, icon} pour les disciplines pas encore implémentées.
+      function JournalTab({
+        styles,
+        catalogue,
+        sorts,
+        slots,
+        selected,
+        onSelect,
+        onAssign,
+        onlyLearned,
+      }) {
+        const groups = useMemo(() => {
+          return styles
+            .map((entry) => {
+              const isPlaceholder = typeof entry !== "string";
+              const nomStyle = isPlaceholder ? entry.nom : entry;
+              const icon = isPlaceholder
+                ? entry.icon
+                : ICONS_STYLE[nomStyle] || "❔";
+
+              let jutsus;
+              if (isPlaceholder) {
+                jutsus = [
+                  {
+                    nom: nomStyle,
+                    icon,
+                    style: nomStyle,
+                    palier: 0,
+                    desc: "Discipline pas encore implémentée sur le serveur.",
+                    degats: null,
+                    mana: null,
+                    locked: true,
+                    equipped: false,
+                  },
+                ];
+              } else {
+                jutsus = getTiers(catalogue?.[nomStyle]).map((t) => {
+                  const debloque = (sorts || []).some(
+                    (s) => s.style === nomStyle && s.index === t.palier,
+                  );
+                  const equipped = Object.values(slots).some(
+                    (s) => s && s.nom === t.nom && s.style === nomStyle,
+                  );
+                  return {
+                    ...t,
+                    icon,
+                    style: nomStyle,
+                    locked: !debloque,
+                    equipped,
+                    slotIndex: t.palier,
+                  };
+                });
+              }
+              if (onlyLearned) jutsus = jutsus.filter((j) => !j.locked);
+              return { nomStyle, jutsus };
+            })
+            .filter((g) => g.jutsus.length > 0);
+        }, [styles, catalogue, sorts, slots, onlyLearned]);
+
+        if (groups.length === 0) {
+          return (
+            <div className="detail-empty-label" style={{ padding: 20 }}>
+              Aucune technique débloquée dans cette catégorie pour l'instant.
+            </div>
+          );
+        }
+
+        return (
+          <React.Fragment>
+            {groups.map((g) => (
+              <div className="style-group" key={g.nomStyle}>
+                <div className="style-group-title">
+                  <span className="g-icon">
+                    {ICONS_STYLE[g.nomStyle] || "❔"}
+                  </span>
+                  {g.nomStyle}
+                </div>
+                <div className="icon-strip">
+                  {g.jutsus.map((j) => (
+                    <JutsuIcon
+                      key={g.nomStyle + j.nom}
+                      jutsu={j}
+                      selected={
+                        selected &&
+                        selected.nom === j.nom &&
+                        selected.style === j.style
+                      }
+                      onClick={onSelect}
+                    />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </React.Fragment>
+        );
+      }
+
+      function DetailPanel({ selected, slots, onAssign }) {
+        if (!selected) {
+          return (
+            <React.Fragment>
+              <div className="ring-placeholder" />
+              <div className="detail-empty-label">Sélectionnez un jutsu</div>
+            </React.Fragment>
+          );
+        }
+        return (
+          <React.Fragment>
+            <div className="detail-icon">{selected.icon}</div>
+            <div className="detail-name">{selected.nom}</div>
+            <div className="detail-style">
+              {selected.style}
+              {selected.palier ? ` · Palier ${selected.palier}` : ""}
+            </div>
+            <div className="detail-desc">{selected.desc}</div>
+            {selected.degats != null && (
+              <div className="detail-stats">
+                <div className="stat-chip">
+                  <div className="v">{selected.degats}</div>
+                  <div className="l">Dégâts</div>
+                </div>
+                <div className="stat-chip">
+                  <div className="v">{selected.mana}</div>
+                  <div className="l">Adrénaline</div>
+                </div>
+              </div>
+            )}
+            <div
+              className={
+                "status-badge " + (selected.locked ? "locked" : "unlocked")
+              }
+            >
+              {selected.locked ? "🔒 NON DÉBLOQUÉ" : "✓ DÉBLOQUÉ"}
+            </div>
+            {!selected.locked && (
+              <div style={{ width: "100%" }}>
+                <div
+                  style={{
+                    textAlign: "center",
+                    fontSize: 10,
+                    letterSpacing: 1,
+                    color: "rgba(255,255,255,0.3)",
+                    marginBottom: 8,
+                  }}
+                >
+                  ÉQUIPER EN SLOT
+                </div>
+                <div className="assign-row">
+                  {[1, 2, 3, 4, 5, 6].map((n) => {
+                    const filled =
+                      slots[n] &&
+                      slots[n].nom === selected.nom &&
+                      slots[n].style === selected.style;
+                    return (
+                      <button
+                        key={n}
+                        className={"assign-btn" + (filled ? " filled" : "")}
+                        onClick={() =>
+                          onAssign(n, selected.slotIndex, selected.style)
+                        }
+                        title={"Équiper en slot " + n}
+                      >
+                        {n}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </React.Fragment>
+        );
+      }
+
+      function EmptyTab({ label }) {
+        return (
+          <div className="empty-state">
+            <div className="icon">🚧</div>
+            <div className="label">{label}</div>
+            <div className="sub">En construction</div>
+          </div>
+        );
+      }
+
+      function SlotBar({ slots, onUnassign }) {
+        return (
+          <div className="slot-bar">
+            <span className="slot-bar-label">TOUCHES 1-6</span>
+            {[1, 2, 3, 4, 5, 6].map((n) => {
+              const s = slots[n];
+              return (
+                <div key={n} className={"slot" + (s ? " filled" : "")}>
+                  <span className="num">{n}</span>
+                  {s ? ICONS_STYLE[s.style] || "🎯" : ""}
+                  {s && (
+                    <span
+                      className="x"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onUnassign(n);
+                      }}
+                    >
+                      ✕
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        );
+      }
+
+      function App() {
+        useParticles();
+
+        const [tab, setTab] = useState("rue");
+        const [catalogue, setCatalogue] = useState({});
+        const [sorts, setSorts] = useState([]);
+        const [slots, setSlots] = useState({});
+        const [selected, setSelected] = useState(null);
+        const [onlyLearned, setOnlyLearned] = useState(false);
+        const [minimal, setMinimal] = useState(false);
+
+        useEffect(() => {
+          Events.Call("UIReady");
+
+          Events.Subscribe("SetJournal", (cat, sortsList, slotsInit) => {
+            setCatalogue(cat || {});
+            setSorts(sortsList || []);
+            const s = {};
+            Object.entries(slotsInit || {}).forEach(([k, v]) => {
+              s[Number(k)] = v;
+            });
+            setSlots(s);
+          });
+
+          Events.Subscribe("RefreshDisponibles", (sortsList) =>
+            setSorts(sortsList || []),
+          );
+
+          Events.Subscribe("RefreshSlots", (slotsData) => {
+            const s = {};
+            Object.entries(slotsData || {}).forEach(([k, v]) => {
+              s[Number(k)] = v;
+            });
+            setSlots(s);
+          });
+        }, []);
+
+        const handleClose = () => Events.Call("FermerJournal");
+        const handleAssign = (slotNum, sortIndex, sortStyle) =>
+          Events.Call("AssignerSlot", slotNum, sortIndex, sortStyle);
+        const handleUnassign = (slotNum) =>
+          Events.Call("DesequiperSlot", slotNum);
+        const handleTab = (key) => {
+          setTab(key);
+          setSelected(null);
+        };
+
+        const showSlotBar = tab === "rue" || tab === "arts";
+
+        let stylesForTab = null;
+        if (tab === "rue") stylesForTab = ["Rue"];
+        else if (tab === "arts")
+          stylesForTab = [...ARTS_REELS, ...ARTS_A_VENIR];
+
+        return (
+          <div
+            className="overlay"
+            onMouseDown={(e) => {
+              if (e.target === e.currentTarget) handleClose();
+            }}
+          >
+            <div className="panel">
+              <div className="panel-accent" />
+
+              <div className="tabs-row">
+                {TABS.map((t) => (
+                  <button
+                    key={t.key}
+                    className={"navtab" + (tab === t.key ? " active" : "")}
+                    onClick={() => handleTab(t.key)}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+                <div className="tabs-spacer" />
+                <button className="btn-close" onClick={handleClose}>
+                  ✕
+                </button>
+              </div>
+
+              {stylesForTab && (
+                <div className="toolbar-row">
+                  <div className="combat-logo">
+                    <span className="mark">⚔</span>
+                    <span className="txt">
+                      MENU DE
+                      <br />
+                      COMBAT
+                    </span>
+                  </div>
+                  <label className="filter-check">
+                    <input
+                      type="checkbox"
+                      checked={onlyLearned}
+                      onChange={(e) => setOnlyLearned(e.target.checked)}
+                    />
+                    Voir ceux appris
+                  </label>
+                  <label className="filter-check">
+                    <input
+                      type="checkbox"
+                      checked={minimal}
+                      onChange={(e) => setMinimal(e.target.checked)}
+                    />
+                    Mode Minimaliste
+                  </label>
+                </div>
+              )}
+
+              <div className="body">
+                {stylesForTab ? (
+                  <div className="journal">
+                    <div
+                      className={"journal-left" + (minimal ? " minimal" : "")}
+                    >
+                      <JournalTab
+                        styles={stylesForTab}
+                        catalogue={catalogue}
+                        sorts={sorts}
+                        slots={slots}
+                        selected={selected}
+                        onSelect={setSelected}
+                        onAssign={handleAssign}
+                        onlyLearned={onlyLearned}
+                      />
+                    </div>
+                    <div className="journal-right">
+                      <DetailPanel
+                        selected={selected}
+                        slots={slots}
+                        onAssign={handleAssign}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <EmptyTab
+                    label={TABS.find((t) => t.key === tab)?.label || ""}
+                  />
+                )}
+              </div>
+
+              {showSlotBar && (
+                <SlotBar slots={slots} onUnassign={handleUnassign} />
+              )}
+            </div>
+          </div>
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+    </script>
+  </body>
+</html>
