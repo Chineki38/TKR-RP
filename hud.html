@@ -431,11 +431,13 @@
       const ICONS_STYLE = { Poing: "👊", Pied: "🦵", TCG: "🥋" };
 
       // Un slot de la barre d'attaque : affiche l'icône du style équipé et,
-      // pendant les 600ms qui suivent une utilisation (voir Client/systems/
-      // combat.lua → "SlotCooldown"), un voile qui se rétracte du bas vers
-      // le haut — durée alignée sur le VRAI cooldown partagé (attaque_cooldown),
-      // pas une valeur par technique inventée (aucun cooldown différencié
-      // n'existe côté serveur pour l'instant).
+      // pendant les millisecondes qui suivent une utilisation (voir
+      // Client/systems/combat.lua → "SlotCooldown"), un voile qui se
+      // rétracte du bas vers le haut. "duration" est désormais la durée
+      // RÉELLE de la technique utilisée (voir CooldownTechniqueMs côté
+      // client/serveur) : 600ms par défaut, mais certaines techniques
+      // développées ont leur propre cooldown, parfois bien plus long
+      // (ex: Rhino Trample, Pied 5 → 30s).
       function AtkSlot({ num, sort, active, cooldown }) {
         const ref = React.useRef(null);
         useEffect(() => {

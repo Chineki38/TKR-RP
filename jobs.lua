@@ -162,7 +162,7 @@ SORTS_PAR_MAGIE = {
         [2]  = { nom="Balayage au Sol",           degats=78,  mana=17, desc="Un balayage qui déséquilibre l'adversaire." },
         [3]  = { nom="Coup de Pied Circulaire",   degats=113, mana=25, desc="Un coup de pied circulaire puissant." },
         [4]  = { nom="Coup de Pied Retourné",     degats=153, mana=33, desc="Un coup de pied retourné, difficile à anticiper." },
-        [5]  = { nom="Rafale de Coups de Pied",   degats=193, mana=41, desc="Une série de coups de pied enchaînés." },
+        [5]  = { nom="Rafale de Coups de Pied",   degats=40,  mana=41, desc="Une série de coups de pied enchaînés." },
         [6]  = { nom="Coup de Pied Sauté",        degats=233, mana=49, desc="Un coup de pied porté en sautant." },
         [7]  = { nom="Tempête de Kicks",          degats=275, mana=57, desc="Une tempête de coups de pied ininterrompue." },
         [8]  = { nom="Kick Tournant Dévastateur", degats=315, mana=65, desc="Un coup de pied tournant d'une puissance rare." },
@@ -254,13 +254,21 @@ end
 -- peut donc avoir des techniques Poings ET Casque en même temps — d'où le
 -- champ "style" ajouté à chaque entrée, nécessaire pour que LancerSort sache
 -- quelle animation jouer (Server/systems/combat.lua).
-
+--
+-- ⚠️ Ne renvoie QUE les techniques "développées" (TechniqueEstDeveloppee,
+-- Server/systems/combat.lua — a une animation propre). C'est le SEUL
+-- endroit qui filtre : que le palier "tier_<Style>" ait été atteint
+-- normalement (DebloquerNoeud, déjà gated) OU forcé par l'admin
+-- (AdminSetGrade, outil de test qui peut légitimement monter un palier au-
+-- delà de ce qui est développé pour préparer la suite), le joueur ne reçoit
+-- jamais une technique injouable dans sa barre/molette — se donner un grade
+-- élevé en admin ne "débloque" donc pas d'un coup tout un style.
 function GetSortsDisponiblesMultiStyle(character)
     local sorts = {}
     for style, tiers in pairs(SORTS_PAR_MAGIE) do
         local debloque = character:GetValue("tier_" .. style) or 0
         for i = 1, debloque do
-            if tiers[i] then
+            if tiers[i] and TechniqueEstDeveloppee(style, i) then
                 table.insert(sorts, {
                     index  = i,
                     style  = style,

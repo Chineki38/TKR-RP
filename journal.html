@@ -680,32 +680,18 @@
       }
 
       // ─── Données statiques ────────────────────────────────────────────────
-      const ICONS_STYLE = {
-        Poings: "👊",
-        "Kick-Boxing": "🦵",
-        Catch: "🤼",
-        Batte: "⚾",
-        Chaine: "⛓️",
-        Tuyau: "🔧",
-        Casque: "⛑️",
-        Rue: "🥊",
-      };
+      // Styles Attaque reconstruits (voir Server/systems/jobs.lua →
+      // SORTS_PAR_MAGIE) : Poing, Pied, TCG (Tête/Coude/Genou) — les seuls
+      // styles réellement débloquables aujourd'hui, affichés sous l'onglet
+      // "Style Rue" ci-dessous (stylesForTab). Les anciens noms (Poings,
+      // Kick-Boxing, Catch, Batte, Chaine, Tuyau, Casque, Rue) n'existent
+      // plus côté serveur depuis la reconstruction du catalogue Attaque.
+      const ICONS_STYLE = { Poing: "👊", Pied: "🦵", TCG: "🥋" };
 
-      // ⚠️ "Armes" (Casque/Catch/Batte/Tuyau/Chaine dans un onglet séparé) a
-      // été retiré à la demande explicite ("enlever tout ce qui est dans le
-      // menu arme") : ces styles restent débloquables normalement dans F4
-      // (catégorie Attaque), donc ils sont regroupés ici avec les autres
-      // styles réels sous "Arts de Combat" pour rester équipables — seule la
-      // catégorisation "Armes" séparée disparaît, pas les techniques.
-      const ARTS_REELS = [
-        "Poings",
-        "Kick-Boxing",
-        "Catch",
-        "Batte",
-        "Chaine",
-        "Tuyau",
-        "Casque",
-      ];
+      // "Arts de Combat" (JJB, Karaté, MMA, ...) : disciplines pas encore
+      // implémentées côté serveur, affichées ici comme aperçu/preview
+      // uniquement (toujours verrouillées) — les styles RÉELS (Poing/Pied/
+      // TCG) sont sous l'onglet "Style Rue", pas ici.
       const ARTS_A_VENIR = [
         { nom: "JJB", icon: "🥋" },
         { nom: "Karaté", icon: "🥋" },
@@ -723,11 +709,17 @@
         { key: "autres", label: "Autres" },
       ];
 
+      // 10 paliers (voir Server/systems/competences.lua → MAX_TIER_ATTAQUE) —
+      // était hardcodé à 4 (ancien max), ce qui masquait silencieusement
+      // toute technique débloquée aux paliers 5-10 (ex: Rhino Trample, Pied
+      // 5) dans ce menu, même si "sorts" la contenait bien.
+      const MAX_TIER_ATTAQUE = 10;
+
       function getTiers(styleData) {
         if (!styleData) return [];
         const arr = Array.isArray(styleData)
           ? styleData
-          : [1, 2, 3, 4]
+          : Array.from({ length: MAX_TIER_ATTAQUE }, (_, i) => i + 1)
               .map((i) => styleData[i] ?? styleData[String(i)])
               .filter(Boolean);
         return arr.map((t, i) => ({ ...t, palier: i + 1 }));
@@ -1025,9 +1017,8 @@
         const showSlotBar = tab === "rue" || tab === "arts";
 
         let stylesForTab = null;
-        if (tab === "rue") stylesForTab = ["Rue"];
-        else if (tab === "arts")
-          stylesForTab = [...ARTS_REELS, ...ARTS_A_VENIR];
+        if (tab === "rue") stylesForTab = ["Poing", "Pied", "TCG"];
+        else if (tab === "arts") stylesForTab = ARTS_A_VENIR;
 
         return (
           <div

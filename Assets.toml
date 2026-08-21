@@ -1,0 +1,103 @@
+# vault configurations
+[meta]
+    # friendly name
+    title =                 "TokyoRevengers1"
+    # contributors
+    author =                "ChinekiNotaru"
+    # version
+    version =               "1.0.0"
+
+# asset pack configurations
+[asset_pack]
+    # asset packs requirements
+    assets_requirements = [
+
+    ]
+
+# unreal engine configurations
+[unreal]
+    # unreal engine folders to mount - the exact name of the root folders inside Content/ or Plugin/ used in Unreal
+    unreal_folders = [
+                            "Content",
+    ]
+    # unreal engine version - unreal version this asset pack was compiled on
+    unreal_version =        "5.7.4"
+    # whether this asset pack was created as a plugin content
+    is_plugin_content =     false
+
+# assets files
+[assets]
+    # maps
+    [assets.maps]
+        # MyMap = "MyUnrealFolder/MyAwesomeMap"
+        # ...
+
+    # static meshes
+    [assets.static_meshes]
+        # SM_Flower_01 = "MyUnrealFolder/SM_Awesome_Flower_01"
+        # SM_Rock_01 = { path = "MyUnrealFolder/SM_Rock_01", my_tag = "something", thumbnail = "Thumbnails/SM_Rock_01.jpg" }
+        # ...
+
+    # skeletal meshes
+    [assets.skeletal_meshes]
+        # SK_Better_Man = "MyUnrealFolder/Characters/SK_BetterMan_03"
+        # ...
+
+    # sounds
+    [assets.sounds]
+        # A_Awesome_Music = "MyUnrealFolder/Sounds/A_Awesome_Music"
+        # ...
+
+    # animations
+    [assets.animations]
+        Cobra_Double_Bite = "Content/Animation/Cobra_Double_Bite"
+        Idlenorth = "Content/Animation/Idlenorth"
+        Idlenorth2 = "Content/Animation/Idlenorth2"
+        Idlenorth3 = "Content/Animation/Idlenorth3"
+        Knee_Smash_attacker = "Content/Animation/Knee_Smash_attacker"
+        Knee_Smash_defender = "Content/Animation/Knee_Smash_defender"
+        Naja_Reverse_Lash = "Content/Animation/Naja_Reverse_Lash"
+        Rhino_Trample = "Content/Animation/Rhino_Trample"
+        Rising_Falcon = "Content/Animation/Rising_Falcon"
+        Swiping_Mantis = "Content/Animation/Swiping_Mantis"
+        assisfajar = "Content/Animation/assisfajar"
+        assisfajar2 = "Content/Animation/assisfajar2"
+        barehands_Reaper_Deadly_Waltz = "Content/Animation/barehands_Reaper_Deadly_Waltz"
+        combat_Idle = "Content/Animation/combat_Idle"
+        combat_atk_punch1 = "Content/Animation/combat_atk_punch1"
+        combat_atk_punch10 = "Content/Animation/combat_atk_punch10"
+        combat_atk_punch11 = "Content/Animation/combat_atk_punch11"
+        combat_atk_punch12 = "Content/Animation/combat_atk_punch12"
+        combat_atk_punch13 = "Content/Animation/combat_atk_punch13"
+        combat_atk_punch14 = "Content/Animation/combat_atk_punch14"
+        combat_atk_punch2 = "Content/Animation/combat_atk_punch2"
+        combat_atk_punch3 = "Content/Animation/combat_atk_punch3"
+        combat_atk_punch4 = "Content/Animation/combat_atk_punch4"
+        combat_atk_punch5 = "Content/Animation/combat_atk_punch5"
+        combat_atk_punch6 = "Content/Animation/combat_atk_punch6"
+        combat_atk_punch7 = "Content/Animation/combat_atk_punch7"
+        combat_atk_punch8 = "Content/Animation/combat_atk_punch8"
+        combat_atk_punch9 = "Content/Animation/combat_atk_punch9"
+        courseFAJAR = "Content/Animation/courseFAJAR"
+        marchearriere = "Content/Animation/marchearriere"
+        marchetoutdroit = "Content/Animation/marchetoutdroit"
+
+    # particles
+    [assets.particles]
+        # P_Big_Explosion = "MyUnrealFolder/Particles/P_Big_Explosion"
+        # ...
+
+    # materials
+    [assets.materials]
+        # M_Red_Textured = "MyUnrealFolder/Materials/M_Red_Textured"
+        # ...
+
+    # blueprints
+    [assets.blueprints]
+        # BP_AmazingStuff = "MyUnrealFolder/Blueprints/BP_AmazingStuff"
+        # ...
+
+    # other assets (for not yet categorized ones)
+    [assets.others]
+        # Some_Stuff = "MyUnrealFolder/Others/Some_Stuff"
+        # ...

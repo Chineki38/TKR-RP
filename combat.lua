@@ -328,6 +328,28 @@ local function TrouverCibleAttaque()
     return hit.Entity:GetID()
 end
 
+-- ─── Cooldowns individuels par technique ──────────────────────────────────────
+-- Miroir client de Server/systems/combat.lua → COOLDOWNS_PAR_TECHNIQUE : ne
+-- sert qu'à l'affichage (durée réelle du voile HUD) et à un blocage local
+-- immédiat, en plus du generique "attaque_cooldown" (600ms, anti-spam clic).
+-- Le SERVEUR reste la seule source de vérité (refuse via "SortRefus" de
+-- toute façon si ce miroir est désynchronisé ou contourné) — voir
+-- Server/systems/combat.lua → COOLDOWNS_TECHNIQUE_ACTIFS.
+local COOLDOWNS_PAR_TECHNIQUE = {
+    Pied = {
+        [5] = 30000, -- Rhino Trample : 30s (ms)
+    },
+}
+local COOLDOWN_TECHNIQUE_DEFAUT_MS = 600
+
+local function CooldownTechniqueMs(style, tier)
+    local par_style = COOLDOWNS_PAR_TECHNIQUE[style]
+    local ms = par_style and par_style[tier]
+    return ms or COOLDOWN_TECHNIQUE_DEFAUT_MS
+end
+
+local cooldowns_technique_actifs = {}  -- [style.."_"..palier] = true pendant la recharge
+
 -- ─── Clic gauche : confirme le menu s'il est ouvert, sinon attaque avec la
 -- technique active (mode Combat uniquement — comme la touche R) ─────────────
 
@@ -355,15 +377,27 @@ Input.Bind("ClicAttaque", InputEvent.Pressed, function()
         return
     end
 
+    local technique_key = sort_actif.style .. "_" .. sort_actif.index
+    if cooldowns_technique_actifs[technique_key] then
+        print("[COMBAT] " .. sort_actif.nom .. " est encore en recharge !")
+        return
+    end
+
     Events.CallRemote("LancerSort", sort_actif.index, sort_actif.style, TrouverCibleAttaque())
 
     -- Anime la barre d'attaque du HUD (voir Client/UI/hud.html) : durée
-    -- alignée sur le VRAI cooldown appliqué ci-dessous (600ms), pas une
-    -- valeur inventée par technique — aucun cooldown différencié par
-    -- technique n'existe côté serveur pour l'instant.
+    -- réelle de CETTE technique (voir CooldownTechniqueMs plus haut), pas
+    -- systématiquement 600ms — certaines techniques développées (ex: Rhino
+    -- Trample, Pied 5) ont un cooldown bien plus long.
+    local duree_cooldown = CooldownTechniqueMs(sort_actif.style, sort_actif.index)
     if _G.hud_ui then
-        _G.hud_ui:CallEvent("SlotCooldown", sort_actif.nom, sort_actif.style, 600)
+        _G.hud_ui:CallEvent("SlotCooldown", sort_actif.nom, sort_actif.style, duree_cooldown)
     end
+
+    cooldowns_technique_actifs[technique_key] = true
+    Timer.SetTimeout(function()
+        cooldowns_technique_actifs[technique_key] = nil
+    end, duree_cooldown)
 
     attaque_cooldown = true
     Timer.SetTimeout(function()
